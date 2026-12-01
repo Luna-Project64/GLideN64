@@ -77,7 +77,10 @@ bool QueueExecutor::stopAsync(Task task)
 
 void QueueExecutor::stopWait()
 {
-    executor_.join();
+    // stop()/stopWait() can be reached when the executor was never started; join() on a
+    // non-joinable thread throws, which would also end in std::terminate.
+    if (executor_.joinable())
+        executor_.join();
 }
 
 void QueueExecutor::loop() {
