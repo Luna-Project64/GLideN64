@@ -706,8 +706,11 @@ bool DisplayWindowWindows::_resizeWindow()
 
 		AdjustWindowRect( &windowRect, GetWindowLong( hWnd, GWL_STYLE ), GetMenu( hWnd ) != NULL );
 
+		// windowRect.right and bottom are inclusive, so both sizes need the + 1. Without it on
+		// the height the client area is a row short, and the bottom row of the render window
+		// lies on top of the status bar.
 		SetWindowPos( hWnd, NULL, 0, 0, windowRect.right - windowRect.left + 1,
-			windowRect.bottom - windowRect.top + toolRect.bottom - toolRect.top, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE );
+			windowRect.bottom - windowRect.top + 1 + toolRect.bottom - toolRect.top, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE );
 		if (hWnd != hRenderWindow)
 		{
 			m_heightOffset = 0;
