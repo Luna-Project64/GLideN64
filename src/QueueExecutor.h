@@ -17,6 +17,11 @@ public:
     using Task = std::function<void()>;
     using TaskStart = std::function<bool()>;
     QueueExecutor() = default;
+    ~QueueExecutor()
+    {
+        if (executor_.joinable())
+            executor_.detach();
+    }
 
     void start(TaskStart fn);
     template<typename Fn>
