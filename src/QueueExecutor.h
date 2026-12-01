@@ -17,11 +17,6 @@ public:
     using Task = std::function<void()>;
     using TaskStart = std::function<bool()>;
     QueueExecutor() = default;
-    // Normally stop() has joined the thread by now. If the host never closed the ROM (e.g. it
-    // killed its emulation thread and then called ExitProcess), this runs from the static
-    // PluginAPI destructor during DLL_PROCESS_DETACH, where the executor thread is already gone
-    // and joining or locking mutex_ is unsafe. A joinable std::thread would call std::terminate,
-    // so let it go instead.
     ~QueueExecutor()
     {
         if (executor_.joinable())
