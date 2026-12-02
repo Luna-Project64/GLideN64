@@ -2,6 +2,10 @@
 
 #include "Config.h"
 #include "../GLideNHQ/inc/png.h"
+#include <thread>
+#include <vector>
+
+static std::thread s_writer;
 
 static void write_png_file(const char* file_name, int width, int height, const uint8_t *buffer)
 {
@@ -74,9 +78,16 @@ static void write_png_file(const char* file_name, int width, int height, const u
 	fclose(fp);
 }
 
+void WaitForScreenshot()
+{
+	if (s_writer.joinable())
+		s_writer.join();
+}
+
 void SaveScreenshot(const char* _folder, const char* _name, int _width, int _height, const unsigned char* _data)
 {
 	const char fileExt[] = "png";
+	WaitForScreenshot();
 
 	std::string folder = _folder;
 	if (folder.size() > 1 && folder[folder.size() - 1] == '\\') folder.resize(folder.size() - 1);
@@ -114,5 +125,9 @@ void SaveScreenshot(const char* _folder, const char* _name, int _width, int _hei
 	if (i == 1000)
 		return;
 
-	write_png_file(fileName, _width, _height, _data);
+	std::string file = fileName;
+	std::vector<uint8_t> data(_data, _data + _width * _height * 3);
+	s_writer = std::thread([file, _width, _height, data = std::move(data)] {
+		write_png_file(file.c_str(), _width, _height, data.data());
+	});
 }
