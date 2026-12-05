@@ -34,6 +34,7 @@ extern "C"
 }
 
 extern void SaveScreenshot(const char* _folder, const char* _name, int _width, int _height, const unsigned char* _data);
+extern void WaitForScreenshot();
 
 class DisplayWindowWindows : public DisplayWindow
 {
@@ -152,6 +153,7 @@ bool DisplayWindowWindows::_start()
 
 void DisplayWindowWindows::_stop()
 {
+	WaitForScreenshot();
 	if (hRenderWindow != NULL && hRenderWindow != hWnd && s_RenderApi.DestroyRenderWindow)
 	{
 		s_RenderApi.DestroyRenderWindow(hWnd, hRenderWindow);
