@@ -234,7 +234,27 @@ set(GLIDEN64_SOURCES
     ${SRC_DIR}/GLideNUI-wtl/wtl-OsdPreview.cpp
 )
 
+set(GLIDE64_RC_DIR ${SRC_DIR}/GLideNUI-wtl)
+set(GLIDE64_RC ${GLIDE64_RC_DIR}/GLideNUI.rc)
+set(GLIDE64_RES ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/GLideN64.res)
+
+add_custom_command(
+    OUTPUT ${GLIDE64_RES}
+    COMMAND env ASAN_OPTIONS=detect_leaks=0 ${DOWS}/wrc
+        -I${GLIDE64_RC_DIR}
+        -I${DOWS}/include
+        -I${DOWS}/idl
+        -o ${GLIDE64_RES}
+        ${GLIDE64_RC}
+    DEPENDS ${GLIDE64_RC} ${GLIDE64_RC_DIR}/resource.h
+    WORKING_DIRECTORY ${GLIDE64_RC_DIR}
+    COMMENT "Compiling GLideNUI.rc with wrc"
+    VERBATIM
+)
+add_custom_target(gliden64_res ALL DEPENDS ${GLIDE64_RES})
+
 add_library(GLideN64 SHARED ${GLIDEN64_SOURCES})
+add_dependencies(GLideN64 gliden64_res)
 
 target_compile_definitions(GLideN64 PRIVATE
     DOWS __WINESRC__ WINE_UNICODE_NATIVE WINE_UNIX_LIB _M_X64 WIN64
