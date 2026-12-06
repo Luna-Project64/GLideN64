@@ -46,7 +46,11 @@ void PluginAPI::FindPluginPath(char * _strPath)
 
 	if (*gPluginConfigDir)
 	{
+#ifndef DOWS
 		strcpy_s(_strPath, MAX_PATH, gPluginConfigDir);
+#else
+		strncpy(_strPath, gPluginConfigDir, MAX_PATH);
+#endif
 	}
 	else
 	{

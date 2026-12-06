@@ -2,7 +2,9 @@
 #include "FontInfo.h"
 #include "util/util.h"
 #include "Language.h"
+#ifndef DOWS
 #include <DWrite.h>
+#endif
 
 #pragma comment(lib, "Dwrite.lib")
 
@@ -71,6 +73,7 @@ LRESULT COsdPreview::OnPaint(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/
 
 HRESULT COsdPreview::GetLogFontFromFileName(const wchar_t * fontFileName, LOGFONT* logFont)
 {
+#ifndef DOWS
 	CComPtr<IDWriteFactory> dwriteFactory;
 	if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(&dwriteFactory))))
 	{
@@ -117,4 +120,7 @@ HRESULT COsdPreview::GetLogFontFromFileName(const wchar_t * fontFileName, LOGFON
 		return S_FALSE;
 	}
 	return S_OK;
+#else
+	return S_FALSE;
+#endif
 }

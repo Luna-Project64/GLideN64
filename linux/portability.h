@@ -29,12 +29,6 @@ static inline char *strcat_s(char (&dst)[N], const char *src)
 	return strcat(dst, src);
 }
 #endif
-static inline char *strcpy_s(char *dst, size_t sizeInBytes, const char *src)
-{
-	strncpy(dst, src, sizeInBytes - 1);
-	dst[sizeInBytes - 1] = '\0';
-	return dst;
-}
 
 // MSVC <fcntl.h>/<io.h> constants and low-I/O helpers not provided by the
 // DoWS environment (used by CommonAPIImpl_windows.cpp).

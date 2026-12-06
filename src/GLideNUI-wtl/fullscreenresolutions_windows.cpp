@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "FullscreenResolutions.h"
 #include "UIConfig.h"
+#include <math.h>
 
 #if defined(_MSC_VER) && _MSC_VER < 1900
 

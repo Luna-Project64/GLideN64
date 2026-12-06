@@ -46,6 +46,11 @@ extern "C" {
 #endif
 #endif
 
+#ifdef DOWS
+#include <windows.h>
+#include <msvcrt/corecrt_wstring.h>
+#endif
+
 #define EXPORT
 #define CALL
 

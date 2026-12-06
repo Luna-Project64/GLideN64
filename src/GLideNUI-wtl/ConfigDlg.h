@@ -2,7 +2,7 @@
 #include <string>
 #include "wtl.h"
 #include "config-tab.h"
-#include "language.h"
+#include "Language.h"
 #include "resource.h"
 #include <vector>
 

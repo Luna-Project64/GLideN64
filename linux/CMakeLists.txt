@@ -71,10 +71,6 @@ file(WRITE ${REVISION_HEADER}
     "#define PLUGIN_REVISION ${GLIDEN64_REVISION}\n#define PLUGIN_REVISION_W L${GLIDEN64_REVISION}\n")
 message(STATUS "GLideN64 revision: ${GLIDEN64_REVISION}")
 
-# ---------------------------------------------------------------------------
-# Sources: mirrors the Debug/Release (Zilmar/Windows, x64) configurations of
-# projects/msvc/GLideN64.vcxproj + libGLideNHQ.vcxproj + osal.vcxproj.
-# ---------------------------------------------------------------------------
 set(GLIDEN64_SOURCES
     # core
     ${SRC_DIR}/BufferCopy/ColorBufferToRDRAM.cpp
@@ -208,19 +204,45 @@ set(GLIDEN64_SOURCES
     # osal (cf. osal.vcxproj)
     ${SRC_DIR}/osal/osal_files_unix.c
     ${SRC_DIR}/osal/osal_keys_unix.c
+
+    ${SRC_DIR}/GLideNUI-wtl/About.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-angle.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-debug.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-emulation.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-framebuffer.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-osd.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-overscan.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-tab.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-texture.cpp
+    ${SRC_DIR}/GLideNUI-wtl/config-video.cpp
+    ${SRC_DIR}/GLideNUI-wtl/ConfigDlg.cpp
+    ${SRC_DIR}/GLideNUI-wtl/FileClass.cpp
+    ${SRC_DIR}/GLideNUI-wtl/FontInfo.cpp
+    ${SRC_DIR}/GLideNUI-wtl/fullscreenresolutions_windows.cpp
+    ${SRC_DIR}/GLideNUI-wtl/GLideNUI.cpp
+    ${SRC_DIR}/GLideNUI-wtl/GlSettings.cpp
+    ${SRC_DIR}/GLideNUI-wtl/IniFileClass.cpp
+    ${SRC_DIR}/GLideNUI-wtl/InputDialog.cpp
+    ${SRC_DIR}/GLideNUI-wtl/Language.cpp
+    ${SRC_DIR}/GLideNUI-wtl/Settings.cpp
+    ${SRC_DIR}/GLideNUI-wtl/UIConfig.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/StdString.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/util.cpp
+    ${SRC_DIR}/GLideNUI-wtl/wtl-BitmapPicture.cpp
+    ${SRC_DIR}/GLideNUI-wtl/wtl-ColorButton.cpp
+    ${SRC_DIR}/GLideNUI-wtl/wtl-OsdButton.cpp
+    ${SRC_DIR}/GLideNUI-wtl/wtl-OsdPreview.cpp
 )
 
 add_library(GLideN64 SHARED ${GLIDEN64_SOURCES})
 
-# Same defines as the MSVC project (UNICODE;_USRDLL;_CRT_SECURE_NO_WARNINGS;
-# TXFILTER_LIB;OS_WINDOWS) plus the x64 and DoWS/Wine ones from the skeleton.
 target_compile_definitions(GLideN64 PRIVATE
     DOWS __WINESRC__ WINE_UNICODE_NATIVE WINE_UNIX_LIB _M_X64 WIN64
     UNICODE _UNICODE _USRDLL NOMINMAX
     OS_WINDOWS __MSC__
     TXFILTER_LIB
     WINVER=0x0600 _WIN32_WINNT=0x0600 _WIN32_IE=0x0600 _RICHEDIT_VER=0x0300
-    _CRT_SECURE_NO_WARNINGS
+    _CRT_SECURE_NO_WARNINGS _WCTYPE_T_DEFINED _WCHAR_T_DEFINED _ATL_NO_DOCHOSTUIHANDLER
     $<$<CONFIG:Release>:NDEBUG>
 )
 
@@ -231,12 +253,12 @@ target_include_directories(GLideN64 PRIVATE
     ${SRC_DIR}/inc/freetype/include
     ${SRC_DIR}/osal
     ${SRC_DIR}/GLideNHQ
+    ${SRC_DIR}/GLideNUI-wtl/WTL
     ${DOWS}/include
     ${DOWS}/idl
+    ${DOWS}/include/atl
 )
 
-# System OpenGL + freetype (MSVC links opengl32/glu32/winmm and freetype253MT),
-# plus the DoWS Windows-API import libraries.
 find_package(OpenGL REQUIRED)
 
 target_link_libraries(GLideN64 PRIVATE

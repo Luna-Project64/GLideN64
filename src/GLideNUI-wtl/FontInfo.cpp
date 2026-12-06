@@ -6,6 +6,10 @@
 #include <Windows.h>
 #include <Shlobj.h>
 
+#ifdef DOWS
+#include <msvcrt/corecrt_wstring.h>
+#endif
+
 #pragma warning(disable:4996)
 
 typedef struct _tagTT_OFFSET_TABLE 

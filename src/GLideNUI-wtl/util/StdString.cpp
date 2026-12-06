@@ -1,8 +1,13 @@
 #include "StdString.h"
 #include <malloc.h>
 #include <algorithm>
-#ifdef _WIN32
+#include <stdint.h>
+#if defined(_WIN32) || defined(DOWS)
 #include <Windows.h>
+#endif
+
+#ifdef DOWS
+#include <msvcrt/mbstring.h>
 #endif
 
 stdstr::stdstr()
@@ -194,7 +199,7 @@ stdstr & stdstr::Trim(const char * chars2remove)
     return *this;
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(DOWS)
 stdstr & stdstr::FromUTF16(const wchar_t * UTF16Source, bool * bSuccess)
 {
     bool bConverted = false;
@@ -267,7 +272,7 @@ stdstr_f::stdstr_f(const char * strFormat, ...)
     va_end(args);
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(DOWS)
 stdwstr_f::stdwstr_f(const wchar_t * strFormat, ...)
 {
     va_list args;

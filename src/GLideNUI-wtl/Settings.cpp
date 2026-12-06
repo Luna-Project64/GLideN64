@@ -1,4 +1,4 @@
-#ifdef _WIN32
+#if defined(_WIN32) || defined(DOWS)
 #include <windows.h>
 #else
 #include "../winlnxdefs.h"
@@ -11,6 +11,10 @@
 #include "util/util.h"
 #include <algorithm>
 #include <memory>
+
+#ifdef DOWS
+#define strcpy_s strcpy
+#endif
 
 static const char* strIniFileName = "GLideN64.ini";
 static const char* strCustomSettingsFileName = "GLideN64.custom.ini";

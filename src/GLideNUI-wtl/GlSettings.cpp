@@ -1,5 +1,10 @@
 #include "GlSettings.h"
 
+#ifdef DOWS
+#include <msvcrt/mbstring.h>
+#define stricmp _stricmp
+#endif
+
 GlColor::GlColor(uint8_t Red, uint8_t Green, uint8_t Blue, uint8_t Alpha) :
 	m_Red(Red),
 	m_Green(Green),

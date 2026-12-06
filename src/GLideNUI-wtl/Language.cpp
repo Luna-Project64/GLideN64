@@ -4,6 +4,21 @@
 #include <map>
 #include "UIConfig.h"
 
+#include <stdint.h>
+
+#ifdef DOWS
+static int fopen_s(FILE** f, const char* path, const char* fmt)
+{
+	*f = fopen(path, fmt);
+	if (*f)
+		return 0;
+	else
+		return -1;
+}
+#define fscanf_s fscanf
+#define sprintf_s sprintf
+#endif
+
 bool g_debugLang = false;
 LANG_STRINGS g_currentStrings, g_defaultStrings;
 

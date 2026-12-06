@@ -11,6 +11,11 @@
 #include <list>
 #include <memory>
 
+#ifdef DOWS
+#include <windows.h>
+#include <msvcrt/mbstring.h>
+#endif
+
 class CIniFileBase
 {
 public:

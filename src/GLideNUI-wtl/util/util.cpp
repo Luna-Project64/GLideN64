@@ -1,6 +1,11 @@
 #include "util.h"
 #include <windows.h>
 #include <memory>
+#include <stdint.h>
+
+#ifdef DOWS
+#include <msvcrt/mbstring.h>
+#endif
 
 std::string FromUTF16(const wchar_t * UTF16Source)
 {

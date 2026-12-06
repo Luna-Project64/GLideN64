@@ -6,6 +6,10 @@
 #include "UIConfig.h"
 #include "wtl-tooltip.h"
 
+#ifndef min
+#define min(x, y) ((x) < (y) ? (x) : (y))
+#endif
+
 static struct {
 	unsigned short width, height;
 	LPCTSTR description;
