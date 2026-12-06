@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <thread>
 
 class QueueExecutor {
 public:
@@ -24,7 +25,7 @@ public:
     {
         bool notify;
         bool executeNow = false;
-        std::atomic_flag finished = ATOMIC_FLAG_INIT;
+        std::atomic<bool> finished{ false };
 
         {
             std::lock_guard lck(mutex_);
@@ -44,7 +45,7 @@ public:
                 tasks_.emplace_back([&finished, afn{ std::move(fn) }]()
                     {
                         afn();
-                        finished.test_and_set();
+                        finished.store(true);
                         finished.notify_one();
                     });
             }

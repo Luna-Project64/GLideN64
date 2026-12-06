@@ -28,6 +28,7 @@
 #include <png.h>
 #include "TxInternal.h"
 
+#ifndef DOWS
 #ifndef WIN32
 typedef struct tagBITMAPFILEHEADER {
   unsigned short bfType;
@@ -53,6 +54,7 @@ typedef struct tagBITMAPINFOHEADER {
 #else
 typedef struct tagBITMAPFILEHEADER BITMAPFILEHEADER;
 typedef struct tagBITMAPINFOHEADER BITMAPINFOHEADER;
+#endif
 #endif
 
 class TxImage

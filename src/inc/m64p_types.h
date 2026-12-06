@@ -29,12 +29,12 @@
 
 /* necessary headers */
 #include <stdint.h>
-#if defined(WIN32) || defined(WIN64)
+#if defined(WIN32) || defined(WIN64) || defined(DOWS)
   #include <windows.h>
 #endif
 
 /* DLL handles and function declaration specifiers */
-#if defined(WIN32) || defined(WIN64)
+#if defined(WIN32) || defined(WIN64) || defined(DOWS)
   #define IMPORT extern "C" __declspec(dllimport)
   #define EXPORT __declspec(dllexport)
   #define CALL   __cdecl

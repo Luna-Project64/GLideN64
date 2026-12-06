@@ -24,6 +24,7 @@
  */
 
 #include <dirent.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,32 +40,22 @@
 extern "C"{
 #endif
 
-EXPORT int CALL osal_path_existsA(const char *path)
+EXPORT int CALL osal_path_exists(const char *path)
 {
     struct stat fileinfo;
     return stat(path, &fileinfo) == 0 ? 1 : 0;
 }
 
-EXPORT int CALL osal_path_existsW(const wchar_t *_path)
+EXPORT int CALL osal_is_absolute_path(const char* name)
 {
-    char path[PATH_MAX];
-    wcstombs(path, _path, PATH_MAX);
-    struct stat fileinfo;
-    return stat(path, &fileinfo) == 0 ? 1 : 0;
+    return name != NULL && name[0] == OSAL_DIR_SEPARATOR_CHAR;
 }
 
-EXPORT int CALL osal_is_absolute_path(const wchar_t* name)
+EXPORT int CALL osal_is_directory(const char * name)
 {
-	return name[0] == L'/';
-}
-
-EXPORT int CALL osal_is_directory(const wchar_t * _name)
-{
-    char name[PATH_MAX + 1];
-    wcstombs(name, _name, PATH_MAX);
     DIR* dir;
     dir = opendir(name);
-    if(dir != NULL)
+    if (dir != NULL)
     {
         closedir(dir);
         return 1;
@@ -72,72 +63,57 @@ EXPORT int CALL osal_is_directory(const wchar_t * _name)
     return 0;
 }
 
-EXPORT int CALL osal_mkdirp(const wchar_t *_dirpath)
+EXPORT int CALL osal_mkdirp(const char *dirpath)
 {
-    char dirpath[PATH_MAX];
-    wcstombs(dirpath, _dirpath, PATH_MAX);
+    char *currpath;
+    char *nextslash;
     struct stat fileinfo;
-    int dirpathlen = strlen(dirpath);
-    char *currpath = strdup(dirpath);
+    int rc = 0;
 
-    /* first, break the path into pieces by replacing all of the slashes wil NULL chars */
-    while (strlen(currpath) > 1)
-    {
-        char *lastslash = strrchr(currpath, '/');
-        if (lastslash == NULL)
-            break;
-        *lastslash = 0;
-    }
-    
-    /* then re-assemble the path from left to right until we get to a directory that doesn't exist */
-    while (strlen(currpath) < dirpathlen)
-    {
-        if (strlen(currpath) > 0 && stat(currpath, &fileinfo) != 0)
-            break;
-        currpath[strlen(currpath)] = '/';
-    }
+    if (dirpath == NULL || dirpath[0] == 0)
+        return 1;
 
-    /* then walk up the path chain, creating directories along the way */
-    do
+    currpath = strdup(dirpath);
+    nextslash = currpath + 1;
+    while ((nextslash = strchr(nextslash, '/')) != NULL)
     {
+        *nextslash = 0;
         if (stat(currpath, &fileinfo) != 0)
         {
             if (mkdir(currpath, 0700) != 0)
             {
-                free(currpath);
-                return 1;        /* mkdir failed */
+                rc = 1;
+                break;
             }
         }
-        if (strlen(currpath) == dirpathlen)
-            break;
-        else
-            currpath[strlen(currpath)] = '/';
-    } while (1);
-    
+        *nextslash = '/';
+        nextslash++;
+    }
+
+    if (rc == 0 && stat(currpath, &fileinfo) != 0)
+    {
+        if (mkdir(currpath, 0700) != 0)
+            rc = 1;
+    }
+
     free(currpath);
-    return 0;
+    return rc;
 }
 
-EXPORT void * CALL osal_search_dir_open(const wchar_t *_pathname)
+EXPORT void * CALL osal_search_dir_open(const char *_pathname)
 {
-    char pathname[PATH_MAX];
-    wcstombs(pathname, _pathname, PATH_MAX);
-    DIR *dir;
-    dir = opendir(pathname);
-    return dir;
+    return (void *) opendir(_pathname);
 }
 
-EXPORT const wchar_t * CALL osal_search_dir_read_next(void * dir_handle)
+EXPORT const char * CALL osal_search_dir_read_next(void * dir_handle)
 {
-    static wchar_t last_filename[PATH_MAX];
     DIR *dir = (DIR *) dir_handle;
     struct dirent *entry;
 
     entry = readdir(dir);
     if (entry == NULL)
         return NULL;
-    mbstowcs(last_filename, entry->d_name, PATH_MAX);
-    return last_filename;
+    return entry->d_name;
 }
 
 EXPORT void CALL osal_search_dir_close(void * dir_handle)

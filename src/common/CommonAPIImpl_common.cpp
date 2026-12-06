@@ -123,6 +123,7 @@ struct MemoryProtectionGuard
 
 static void doProcessDListImpl()
 {
+#ifdef __SEH__
 	__try
 	{
 		RSP_ProcessDList();
@@ -130,6 +131,9 @@ static void doProcessDListImpl()
 	__except (memoryFilter(_exception_code(), _exception_info()))
 	{
 	}
+#else
+	RSP_ProcessDList();
+#endif
 }
 
 static void doProcessDList()
@@ -141,6 +145,7 @@ static void doProcessDList()
 
 static void doProcessRDPListImpl()
 {
+#ifdef __SEH__
 	__try
 	{
 		RDP_ProcessRDPList();
@@ -148,6 +153,9 @@ static void doProcessRDPListImpl()
 	__except (memoryFilter(_exception_code(), _exception_info()))
 	{
 	}
+#else
+	RDP_ProcessRDPList();
+#endif
 }
 
 static void doProcessRDPList()

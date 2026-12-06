@@ -1,6 +1,6 @@
 #include <algorithm>
 #include <string>
-#include "GLideN64_Windows.h"
+#include "GLideN64_windows.h"
 #include "../RSP.h"
 
 #include "../GLideNUI-wtl/resource.h"
@@ -9,8 +9,8 @@
 #include <fcntl.h>
 #include <io.h>
 #include <commctrl.h>
-#include <Shlobj.h>
-#include <Shlobj_core.h>
+#include <shlobj.h>
+// #include <shlobj_core.h>
 #include <shlwapi.h>
 
 #ifdef OS_WINDOWS

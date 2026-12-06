@@ -1,6 +1,7 @@
 #ifndef _3DMATH_H
 #define _3DMATH_H
 #include <utility>
+#include <math.h>
 #include <memory.h>
 #include <string.h>
 #include <Types.h>

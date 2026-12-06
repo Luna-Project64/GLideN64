@@ -37,7 +37,9 @@ extern "C" {
 #ifndef PATH_MAX
 #define PATH_MAX _MAX_PATH
 #endif
+#ifndef DOWS
 #define strdup _strdup
+#endif
 #else  /* Not WIN32 */
 #ifndef PATH_MAX
 #define PATH_MAX 260

@@ -1,0 +1,15 @@
+PARALLEL_RSP_1.0 {
+  global:
+    CloseDLL;
+    DllConfig;
+    DoRspCycles;
+    GetDllInfo;
+    InitiateRSP;
+    LunaGetRspYieldedOnSemaphore;
+    PluginLoaded;
+    RomClosed;
+    SetSettingInfo;
+    SetSettingInfo2;
+  local:
+    *;
+};

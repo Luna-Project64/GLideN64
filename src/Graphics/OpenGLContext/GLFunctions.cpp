@@ -12,6 +12,7 @@ void initGLFunctions()
 
 extern "C"
 {
+#ifndef DOWS
 #define GL_APIENTRY __stdcall
 	void GL_APIENTRY GL_BlendFunc(GLenum sfactor, GLenum dfactor);
 	void GL_APIENTRY GL_BlendColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha);
@@ -260,6 +261,7 @@ extern "C"
 	void GL_APIENTRY GL_EnableiOES(GLenum target, GLuint index);
 	void GL_APIENTRY GL_DisableiOES(GLenum target, GLuint index);
 	void GL_APIENTRY GL_EGLImageTargetTexture2DOES(GLenum target, void* image);
+#endif
 	
 #undef glBlendFunc
 #undef glPixelStorei
@@ -484,12 +486,12 @@ static void* IOSGLGetProcAddress (const char *name)
 
 //GL Fucntions
 
-#if defined(OS_WINDOWS) && !defined(EGL)
+#if defined(OS_WINDOWS) && !defined(EGL) && !defined(DOWS)
 PFNGLACTIVETEXTUREPROC g_glActiveTexture;
 PFNGLBLENDCOLORPROC g_glBlendColor;
 #endif
 
-#if defined(EGL) || defined(OS_IOS)
+#if defined(EGL) || defined(OS_IOS) || defined(DOWS)
 PFNGLBLENDFUNCPROC g_glBlendFunc;
 PFNGLPIXELSTOREIPROC g_glPixelStorei;
 PFNGLCLEARCOLORPROC g_glClearColor;
@@ -627,7 +629,9 @@ PFNGLEGLIMAGETARGETTEXTURE2DOESPROC g_glEGLImageTargetTexture2DOES;
 
 void initGLFunctions()
 {
+#ifndef DOWS
 	if (config.angle.renderer == config.arOpenGL)
+#endif
 	{
 #ifdef VC
 		void* gles2so = dlopen("/opt/vc/lib/libbrcmGLESv2.so", RTLD_NOW);
@@ -770,6 +774,7 @@ void initGLFunctions()
 		GL_GET_PROC_ADR(PFNGLDISABLEIPROC, glDisablei);
 		GL_GET_PROC_ADR(PFNGLEGLIMAGETARGETTEXTURE2DOESPROC, glEGLImageTargetTexture2DOES);
 	}
+#ifndef DOWS
 	else
 	{
 		g_glBlendFunc = GL_BlendFunc;
@@ -905,5 +910,6 @@ void initGLFunctions()
 		g_glDisablei = GL_DisableiOES;
 		g_glEGLImageTargetTexture2DOES = GL_EGLImageTargetTexture2DOES;
 	}
+#endif
 }
 #endif

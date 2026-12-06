@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <Graphics/OpenGLContext/GLFunctions.h>
 #include <GL/wglext.h>
-#include <windows/GLideN64_Windows.h>
+#include <windows/GLideN64_windows.h>
 #include <GLideN64.h>
 #include <Config.h>
 #include <N64.h>
@@ -11,6 +11,7 @@
 #include <Graphics/Context.h>
 #include <Graphics/Parameters.h>
 #include <DisplayWindow.h>
+#include <EGL/egl.h>
 #include <EGL/eglext.h>
 
 bool DisplayWindow::m_bToggleFullscreen = false;
@@ -54,6 +55,7 @@ protected:
 	bool _borderlessDevice();
 };
 
+#ifndef DOWS
 class DisplayWindowEGL final : public DisplayWindowWindows
 {
 public:
@@ -70,6 +72,7 @@ private:
 	EGLSurface eglSurface;
 	EGLContext eglContext;
 };
+#endif
 
 class DisplayWindowWGL final : public DisplayWindowWindows
 {
@@ -107,8 +110,10 @@ void DisplayWindow::reset()
 		}
 		else
 		{
+#ifndef DOWS
 			if (dynamic_cast<DisplayWindowEGL*>(cur))
 				justRefreshSize = true;
+#endif
 		}
 	}
 
@@ -117,6 +122,7 @@ void DisplayWindow::reset()
 		return;
 	}
 
+#ifndef DOWS
 	TheWindow.reset();
 	if (config.angle.renderer == config.arOpenGL)
 	{
@@ -126,6 +132,9 @@ void DisplayWindow::reset()
 	{
 		TheWindow = std::make_unique<DisplayWindowEGL>();
 	}
+#else
+	TheWindow = std::make_unique<DisplayWindowWGL>();
+#endif
 }
 
 bool DisplayWindowWindows::_start()
@@ -294,6 +303,7 @@ void DisplayWindowWGL::leaveContext()
 	wglMakeCurrent(NULL, NULL);
 }
 
+#ifndef DOWS
 #define EGL_PLATFORM_ANGLE_ANGLE          0x3202
 #define EGL_PLATFORM_ANGLE_TYPE_ANGLE     0x3203
 
@@ -543,6 +553,7 @@ void DisplayWindowEGL::leaveContext()
 {
 	eglMakeCurrent(eglDisplay, NULL, NULL, NULL);
 }
+#endif
 
 void DisplayWindowWindows::_saveScreenshot()
 {
