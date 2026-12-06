@@ -225,6 +225,7 @@ void Config::validate()
 		}
 	}
 
+#ifndef DOWS
 	bool wine = isWine();
 	if (config.angle.renderer == config.arDirectX11 && wine)
 	{
@@ -235,6 +236,10 @@ void Config::validate()
 	{
 		config.video.borderless = true;
 	}
+#else
+	config.angle.renderer = config.arOpenGL;
+	config.video.borderless = true;
+#endif
 
 	if (frameBufferEmulation.enable != 0 && frameBufferEmulation.N64DepthCompare != 0)
 		video.multisampling = 0;

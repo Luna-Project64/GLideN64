@@ -22,6 +22,27 @@ namespace egl
     extern void DeallocateCurrentThread();
 }
 
+#ifdef DOWS
+#include <dlfcn.h>
+#include <stdlib.h>
+
+extern BOOL WINAPI DllMain( HINSTANCE hinst, DWORD reason, LPVOID reserved );
+
+extern "C" void dows_dll_register(const char* name, void* dllMain, HMODULE hm);
+
+__attribute__((visibility("hidden"))) IMAGE_DOS_HEADER __ImageBase;
+
+__attribute__((constructor))
+static void _enter()
+{
+    Dl_info info;
+    if (!dladdr((void *)_enter, &info))
+        abort();
+
+    dows_dll_register(info.dli_fname, (void*) DllMain, (HMODULE) &__ImageBase);
+}
+#endif
+
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD dwReason, LPVOID lpvReserved)
 {
 #ifdef WTL_UI

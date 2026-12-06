@@ -232,6 +232,10 @@ set(GLIDEN64_SOURCES
     ${SRC_DIR}/GLideNUI-wtl/wtl-ColorButton.cpp
     ${SRC_DIR}/GLideNUI-wtl/wtl-OsdButton.cpp
     ${SRC_DIR}/GLideNUI-wtl/wtl-OsdPreview.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/md5.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/path.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/StdString.cpp
+    ${SRC_DIR}/GLideNUI-wtl/util/util.cpp
 )
 
 set(GLIDE64_RC_DIR ${SRC_DIR}/GLideNUI-wtl)
@@ -291,6 +295,7 @@ target_link_libraries(GLideN64 PRIVATE
     ${DOWS}/lib/libcoml2.so
     ${DOWS}/lib/libimm32.so
     ${DOWS}/lib/libuxtheme.so
+    ${DOWS}/libatl.a
     ${OPENGL_LIBRARIES}
     freetype
     pthread
