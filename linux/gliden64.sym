@@ -1,15 +1,36 @@
 PARALLEL_RSP_1.0 {
   global:
     CloseDLL;
+    DllAbout;
     DllConfig;
-    DoRspCycles;
     GetDllInfo;
-    InitiateRSP;
-    LunaGetRspYieldedOnSemaphore;
+    LunaSaveConfig;
+    LunaLoadConfig;
+    LunaRegisterRenderWindowApi;
+    LunaRegisterThreadBoosterApi;
+    LunaSetSpStatus;
     PluginLoaded;
     RomClosed;
     SetSettingInfo;
     SetSettingInfo2;
+    RomOpen;
+    CaptureScreen;
+    DllTest;
+    DrawScreen;
+    ReadScreen;
+    ChangeWindow;
+    InitiateGFX;
+    MoveScreen;
+    ProcessDList;
+    ProcessRDPList;
+    ShowCFB;
+    UpdateScreen;
+    ViStatusChanged;
+    ViWidthChanged;
+    FBWrite;
+    FBRead;
+    FBGetFrameBufferInfo;
+    FBWList;
   local:
     *;
 };
