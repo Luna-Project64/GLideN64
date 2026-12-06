@@ -31,7 +31,7 @@ void Config_LoadConfig()
 		LoadCustomRomSettings(&config, strIniFolderPath, RSP.romname);
 	config.validate();
 
-	dwnd().reset();
+	DisplayWindow::reset();
 }
 
 void LoadMiniConfig(MiniConfig* miniConfig)
