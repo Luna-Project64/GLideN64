@@ -295,8 +295,8 @@ target_link_libraries(GLideN64 PRIVATE
     ${DOWS}/lib/libcoml2.so
     ${DOWS}/lib/libimm32.so
     ${DOWS}/lib/libuxtheme.so
+    ${DOWS}/lib/libopengl32.so
     ${DOWS}/libatl.a
-    ${OPENGL_LIBRARIES}
     freetype
     pthread
     dl
