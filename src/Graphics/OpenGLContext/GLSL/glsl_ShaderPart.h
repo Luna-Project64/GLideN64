@@ -7,6 +7,8 @@ namespace glsl {
 	class ShaderPart
 	{
 	public:
+		virtual ~ShaderPart() = default;
+
 		virtual void write(std::stringstream & shader) const
 		{
 			shader << m_part;
