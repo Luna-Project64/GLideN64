@@ -69,7 +69,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD dwReason, LPVOID lpvReserved)
         // egl::AllocateCurrentThread();
         break;
     case DLL_THREAD_DETACH:
+#ifndef DOWS
         egl::DeallocateCurrentThread();
+#endif
         break;
     default:
         // Do nothing

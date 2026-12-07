@@ -80,7 +80,12 @@ void QueueExecutor::stopWait()
     executor_.join();
 }
 
+extern "C" void dows_thread_init();
+
 void QueueExecutor::loop() {
+#ifdef DOWS
+    dows_thread_init();
+#endif
     if (s_ThreadBoosterApi.BoostCurrentThread)
         s_ThreadBoosterApi.BoostCurrentThread();
 
