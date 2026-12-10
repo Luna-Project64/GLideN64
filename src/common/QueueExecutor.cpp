@@ -77,7 +77,8 @@ bool QueueExecutor::stopAsync(Task task)
 
 void QueueExecutor::stopWait()
 {
-    executor_.join();
+    if (executor_.joinable())
+        executor_.join();
 }
 
 extern "C" void dows_thread_init();
