@@ -324,10 +324,12 @@ LRESULT CAboutDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/ , LPARAM /*lPar
 	SetIcon(hIcon, TRUE);
 	HICON hIconSmall = AtlLoadIconImage(IDI_APPICON, LR_DEFAULTCOLOR, ::GetSystemMetrics(SM_CXSMICON), ::GetSystemMetrics(SM_CYSMICON));
 	SetIcon(hIconSmall, FALSE);
-#ifndef DOWS
-	SIZEF dpiScale = DpiScale(m_hWnd);
-#else
 	struct SIZEF{ float cx, cy; };
+#ifndef DOWS
+	HDC hDC = GetDC();
+	SIZEF dpiScale = { GetDeviceCaps(hDC, LOGPIXELSX) / 96.f, GetDeviceCaps(hDC, LOGPIXELSY) / 96.f };
+	ReleaseDC(hDC);
+#else
 	SIZEF dpiScale = { 1.f, 1.f };
 #endif
 	SIZE iconSz = { (LONG)(48 * dpiScale.cx), (LONG)(48 * dpiScale.cy) };
