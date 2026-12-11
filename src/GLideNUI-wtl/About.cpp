@@ -10,8 +10,10 @@ class CAboutContributersTab :
 public:
 	BEGIN_MSG_MAP(CAboutContributersTab)
 		MSG_WM_INITDIALOG(OnInitDialog)
+#ifndef DOWS
 		MESSAGE_HANDLER(WM_CTLCOLORDLG, OnColorStatic)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
+#endif
 	END_MSG_MAP()
 
 	CAboutContributersTab() :
@@ -71,8 +73,10 @@ class CAboutFundersTab :
 public:
 	BEGIN_MSG_MAP(CAboutFundersTab)
 		MSG_WM_INITDIALOG(OnInitDialog)
+#ifndef DOWS
 		MESSAGE_HANDLER(WM_CTLCOLORDLG, OnColorStatic)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
+#endif
 	END_MSG_MAP()
 
 	CAboutFundersTab() :
@@ -244,8 +248,10 @@ class CAboutCreditsTab :
 public:
 	BEGIN_MSG_MAP(CAboutCreditsTab)
 		MSG_WM_INITDIALOG(OnInitDialog)
+#ifndef DOWS
 		MESSAGE_HANDLER(WM_CTLCOLORDLG, OnColorStatic)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
+#endif
 	END_MSG_MAP()
 
 	CAboutCreditsTab() :

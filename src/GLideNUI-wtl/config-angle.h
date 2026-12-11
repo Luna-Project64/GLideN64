@@ -7,8 +7,10 @@ class CAngleTab :
 public:
 	BEGIN_MSG_MAP(CEmulationTab)
 		MSG_WM_INITDIALOG(OnInitDialog)
+#ifndef DOWS
 		MESSAGE_HANDLER(WM_CTLCOLORDLG, OnColorStatic)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
+#endif
 	END_MSG_MAP()
 
 	CAngleTab();

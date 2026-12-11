@@ -15,8 +15,10 @@ public:
 
 	BEGIN_MSG_MAP(CAboutTab)
 		MSG_WM_INITDIALOG(OnInitDialog)
+#ifndef DOWS
 		MESSAGE_HANDLER(WM_CTLCOLORDLG, OnColorStatic)
 		MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnColorStatic)
+#endif
 	END_MSG_MAP()
 
 	uint32_t IDD;
