@@ -5,6 +5,7 @@
 #include <vector>
 #include <Windows.h>
 #include <Shlobj.h>
+#include "util/path_delimiter.h"
 
 #ifdef DOWS
 #include <msvcrt/corecrt_wstring.h>
@@ -141,7 +142,7 @@ FontList GetFontFiles()
 	if (FontFolder.length() > 0)
 	{
 		std::string SearchQuery = FontFolder;
-		SearchQuery += "\\*.ttf";
+		SearchQuery += PATH_DELIMITER_STR "*.ttf";
 
 		WIN32_FIND_DATAA FindData;
 		HANDLE hFind = FindFirstFileA(SearchQuery.c_str(), &FindData);
@@ -150,7 +151,7 @@ FontList GetFontFiles()
 			do 
 			{
 				std::string FontFile = FontFolder;
-				FontFile += "\\";
+				FontFile += PATH_DELIMITER_STR;
 				FontFile += FindData.cFileName;
 				std::string FontName = GetFontNameFromFile(FontFile.c_str());
 				if (FontName.length() > 0)

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include "UIConfig.h"
+#include "util/path_delimiter.h"
 
 #include <stdint.h>
 
@@ -321,12 +322,13 @@ bool LoadLanguageFile(const std::string & langFile)
 void LoadCurrentStrings(const char * path, const std::string & lang)
 {
 	std::string translationsFolder(path);
-	std::replace(translationsFolder.begin(), translationsFolder.end(), '/', '\\');
-	if (translationsFolder[translationsFolder.length() - 1] != '\\')
+	std::replace(translationsFolder.begin(), translationsFolder.end(), '/', PATH_DELIMITER);
+	std::replace(translationsFolder.begin(), translationsFolder.end(), '\\', PATH_DELIMITER);
+	if (translationsFolder[translationsFolder.length() - 1] != PATH_DELIMITER)
 	{
-		translationsFolder += '\\';
+		translationsFolder += PATH_DELIMITER;
 	}
-	translationsFolder += "translations\\";
+	translationsFolder += "translations" PATH_DELIMITER_STR;
 	if (lang.length() > 0)
 	{
 		std::string langFile = translationsFolder + lang;
@@ -372,12 +374,13 @@ std::string GetLangString(const char * FileName, languageStringID ID)
 LanguageList GetLanguageList(const char * path)
 {
 	std::string pluginFolder(path);
-	std::replace(pluginFolder.begin(), pluginFolder.end(), '/', '\\');
-	if (pluginFolder[pluginFolder.length() - 1] != '\\')
+	std::replace(pluginFolder.begin(), pluginFolder.end(), '/', PATH_DELIMITER);
+	std::replace(pluginFolder.begin(), pluginFolder.end(), '\\', PATH_DELIMITER);
+	if (pluginFolder[pluginFolder.length() - 1] != PATH_DELIMITER)
 	{
-		pluginFolder += '\\';
+		pluginFolder += PATH_DELIMITER;
 	}
-	pluginFolder += "translations\\";
+	pluginFolder += "translations" PATH_DELIMITER_STR;
 	std::string nameFilters = pluginFolder + "gliden64_*.Lang";
 
 	WIN32_FIND_DATAA FindData;

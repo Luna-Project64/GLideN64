@@ -1,6 +1,7 @@
 #include "wtl-OsdPreview.h"
 #include "FontInfo.h"
 #include "util/util.h"
+#include "util/path_delimiter.h"
 #include "Language.h"
 #ifndef DOWS
 #include <DWrite.h>
@@ -52,7 +53,7 @@ LRESULT COsdPreview::OnPaint(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/
 	dc.SetBkColor(RGB(0, 0, 0));
 
 	std::wstring fontFileName = ToUTF16(GetFontFolder().c_str());
-	fontFileName += L"\\" + m_FontFile;
+	fontFileName += PATH_DELIMITER_WSTR + m_FontFile;
 
 	AddFontResourceEx(fontFileName.c_str(), FR_PRIVATE, 0);
 	LOGFONT logFont;
