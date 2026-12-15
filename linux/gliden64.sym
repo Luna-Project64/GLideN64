@@ -8,6 +8,7 @@ PARALLEL_RSP_1.0 {
     LunaLoadConfig;
     LunaRegisterRenderWindowApi;
     LunaRegisterThreadBoosterApi;
+    LunaRegisterWinEscapeApi;
     LunaSetSpStatus;
     PluginLoaded;
     RomClosed;

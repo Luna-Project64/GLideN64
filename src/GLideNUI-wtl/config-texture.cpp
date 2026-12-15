@@ -3,7 +3,38 @@
 #include "util/util.h"
 #include "UIConfig.h"
 #include "Language.h"
+#include "LunaWinEscapeApi.h"
 #include <Shlobj.h>
+#include <string>
+
+static LunaWinEscapeApi gWinEscapeApi = {};
+
+void registerWinEscapeApi(const void* api)
+{
+	const LunaWinEscapeApi* a = (const LunaWinEscapeApi*)api;
+	memcpy(&gWinEscapeApi, a, sizeof(gWinEscapeApi) < a->size ? sizeof(gWinEscapeApi) : a->size);
+}
+
+static std::string WideToUtf8(const wchar_t* w)
+{
+	int len = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+	if (len <= 1)
+		return std::string();
+
+	std::string s(len - 1, '\0');
+	WideCharToMultiByte(CP_UTF8, 0, w, -1, &s[0], len, nullptr, nullptr);
+	return s;
+}
+
+static std::wstring Utf8ToWide(const char* s, size_t n)
+{
+	int len = MultiByteToWideChar(CP_UTF8, 0, s, (int)n, nullptr, 0);
+	std::wstring w(len, L'\0');
+	if (len > 0)
+		MultiByteToWideChar(CP_UTF8, 0, s, (int)n, &w[0], len);
+
+	return w;
+}
 
 CTextureEnhancementTab::CTextureEnhancementTab() :
 	CConfigTab(IDD_TAB_TEXTURE_ENHANCEMENT)
@@ -279,6 +310,21 @@ void CTextureEnhancementTab::SelectDir(wchar_t* Title, int EditCtrl)
 	std::wstring EditText;
 	EditText.resize(TxtLen + 1);
 	EditWnd.GetWindowText((wchar_t*)EditText.data(), static_cast<int>(EditText.size()));
+
+	if (gWinEscapeApi.ChooseDirectory)
+	{
+		std::string initialDir = WideToUtf8(EditText.c_str());
+		std::string out(MAX_PATH * 4, '\0');
+		size_t len = gWinEscapeApi.ChooseDirectory(m_hWnd, Title, initialDir.empty() ? nullptr : initialDir.c_str(), &out[0], out.size());
+		if (len >= out.size())
+		{
+			out.assign(len + 1, '\0');
+			len = gWinEscapeApi.ChooseDirectory(m_hWnd, Title, initialDir.empty() ? nullptr : initialDir.c_str(), &out[0], out.size());
+		}
+		if (len > 0 && len < out.size())
+			EditWnd.SetWindowText(Utf8ToWide(out.c_str(), len).c_str());
+		return;
+	}
 
 	bi.hwndOwner = m_hWnd;
 	bi.pidlRoot = NULL;

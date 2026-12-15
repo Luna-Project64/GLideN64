@@ -46,6 +46,12 @@ void PluginAPI::LunaRegisterThreadBoosterApi(void* data)
 	registerThreadBoosterApi(data);
 }
 
+extern void registerWinEscapeApi(const void* api);
+void PluginAPI::LunaRegisterWinEscapeApi(const void* data)
+{
+	registerWinEscapeApi(data);
+}
+
 void PluginAPI::GetDllInfo(PLUGIN_INFO * PluginInfo)
 {
 	PluginInfo->Version = 0x103;

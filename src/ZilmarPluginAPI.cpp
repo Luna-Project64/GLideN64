@@ -77,6 +77,11 @@ EXPORT void CALL LunaRegisterThreadBoosterApi(void* data)
 	api().LunaRegisterThreadBoosterApi(data);
 }
 
+EXPORT void CALL LunaRegisterWinEscapeApi(const void* data)
+{
+	api().LunaRegisterWinEscapeApi(data);
+}
+
 EXPORT void CALL LunaSetSpStatus(uint32_t* value)
 {
 	api().SetSpStatus(value);
