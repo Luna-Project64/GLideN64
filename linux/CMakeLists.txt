@@ -47,6 +47,8 @@ add_compile_options(
     -Wno-unused-parameter
     -ffast-math
     -ggdb
+    "SHELL:-Xclang -target-feature -Xclang +fsrm"
+    "SHELL:-mllvm -x86-use-fsrm-for-memcpy"
 #    -fsanitize=address
 )
 #add_link_options(-fsanitize=address)
