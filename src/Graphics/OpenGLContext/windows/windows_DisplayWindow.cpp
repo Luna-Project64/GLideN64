@@ -143,10 +143,6 @@ bool DisplayWindowWindows::_start()
 		hWnd = GetActiveWindow();
 
 	hWndThread = GetWindowThreadProcessId(hWnd, nullptr);
-	// Render into the host provided child window whenever one is available, including for
-	// DirectX11. hWnd is the frame window and owns the status bar as a child control; a DXGI
-	// swap chain presents to the whole client area and honours no child clipping, so anything
-	// presented onto hWnd covers the status bar with the undrawn bottom strip of the surface.
 	if (s_RenderApi.CreateRenderWindow)
 	{
 		hRenderWindow = s_RenderApi.CreateRenderWindow(hWnd);
