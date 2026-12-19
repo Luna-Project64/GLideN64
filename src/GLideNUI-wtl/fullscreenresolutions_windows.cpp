@@ -120,6 +120,7 @@ void fillFullscreenResolutionsList(StringList & _listResolutions, int & _resolut
 	const int numRatios = sizeof(ratios) / sizeof(*ratios);
 
 	int i = 0;
+	char xtext[128];
 	char text[128];
 	DEVMODE deviceMode;
 	while (EnumDisplaySettings(NULL, i++, &deviceMode) != 0)
@@ -139,12 +140,12 @@ void fillFullscreenResolutionsList(StringList & _listResolutions, int & _resolut
 
 			fullscreen.resolution[fullscreen.numResolutions].width = deviceMode.dmPelsWidth;
 			fullscreen.resolution[fullscreen.numResolutions].height = deviceMode.dmPelsHeight;
-			snprintf(text, 128, "%i x %i", deviceMode.dmPelsWidth, deviceMode.dmPelsHeight);
+			snprintf(xtext, 128, "%i x %i", deviceMode.dmPelsWidth, deviceMode.dmPelsHeight);
 
 			for (int j = 0; j < numRatios; ++j)
 				if (fabs((float)deviceMode.dmPelsWidth / (float)deviceMode.dmPelsHeight
 					- (float)ratios[j].x / (float)ratios[j].y) < 0.005f) {
-					snprintf(text, 128, "%s (%s)", text, ratios[j].description);
+					snprintf(text, 128, "%s (%s)", xtext, ratios[j].description);
 					break;
 				}
 
