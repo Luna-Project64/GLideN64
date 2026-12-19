@@ -3,6 +3,19 @@
 #include <cstdlib>
 #include <algorithm>
 #include <iomanip>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+#ifdef OS_WINDOWS
+#include <windows.h>
+#define GLN_RMDIR(p) RemoveDirectoryA(p)
+#define GLN_RMFILE(p) DeleteFileA(p)
+#else
+#include <unistd.h>
+#define GLN_RMDIR rmdir
+#define GLN_RMFILE std::remove
+#endif
 
 #include <Graphics/CombinerProgram.h>
 #include <Graphics/Context.h>
@@ -24,7 +37,44 @@
 
 using namespace glsl;
 
-#define SHADER_STORAGE_FOLDER_NAME "shaders_v3"
+#define SHADER_STORAGE_FOLDER_NAME "shaders_v4"
+#define SHADER_STORAGE_FOLDER_PREFIX "shaders_v"
+
+static
+void removeOutdatedShaderFolders(const char * _cachePath)
+{
+	std::vector<std::string> outdated;
+	void * root = osal_search_dir_open(_cachePath);
+	if (root == nullptr)
+		return;
+	while (const char * name = osal_search_dir_read_next(root)) {
+		if (strncmp(name, SHADER_STORAGE_FOLDER_PREFIX, strlen(SHADER_STORAGE_FOLDER_PREFIX)) != 0 ||
+			strcmp(name, SHADER_STORAGE_FOLDER_NAME) == 0)
+			continue;
+		outdated.push_back(std::string(_cachePath) + "/" + name);
+	}
+	osal_search_dir_close(root);
+
+	for (const std::string & dir : outdated) {
+		if (!osal_is_directory(dir.c_str()))
+			continue;
+		std::vector<std::string> files;
+		void * d = osal_search_dir_open(dir.c_str());
+		if (d != nullptr) {
+			while (const char * name = osal_search_dir_read_next(d)) {
+				if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+					continue;
+				files.push_back(dir + "/" + name);
+			}
+			osal_search_dir_close(d);
+		}
+		for (const std::string & f : files) {
+			if (!osal_is_directory(f.c_str()))
+				GLN_RMFILE(f.c_str());
+		}
+		GLN_RMDIR(dir.c_str());
+	}
+}
 
 static
 std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fileExtension)
@@ -43,6 +93,11 @@ std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fil
 
 	std::stringstream path;
 	path << strCacheFolderPathChar << "/" << SHADER_STORAGE_FOLDER_NAME;
+	static bool s_outdatedRemoved = false;
+	if (!s_outdatedRemoved) {
+		s_outdatedRemoved = true;
+		removeOutdatedShaderFolders(strCacheFolderPathChar);
+	}
 	std::string strShaderFolderPathStr = path.str();
 	const char* strShaderFolderPath = strShaderFolderPathStr.c_str();
 
