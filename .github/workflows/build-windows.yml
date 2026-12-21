@@ -1,0 +1,30 @@
+name: Build (windows-2022)
+
+on:
+  push:
+    branches:
+      - 4.0-angle
+  pull_request:
+    branches:
+      - 4.0-angle
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Build Solution
+      run: msbuild "projects/msvc/GLideN64.sln" -m -p:Configuration=Release -p:Platform=Win32
+
+    - name: Archive Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-output
+        path: projects/msvc/bin/Win32/Release/
+        if-no-files-found: error
