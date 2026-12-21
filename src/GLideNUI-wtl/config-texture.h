@@ -35,7 +35,7 @@ public:
 	void SaveSettings();
 
 private:
-	static int CALLBACK SelectDirCallBack(HWND hwnd, uint32_t uMsg, uint32_t lp, uint32_t lpData);
+	static int CALLBACK SelectDirCallBack(HWND hwnd, UINT uMsg, LPARAM lp, LPARAM lpData);
 
 	void SaveDirectory(int EditCtrl, char* txPath);
 	void SelectDir(wchar_t * Title, int EditCtrl);

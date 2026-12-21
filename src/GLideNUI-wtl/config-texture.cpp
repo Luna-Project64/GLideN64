@@ -303,7 +303,7 @@ void CTextureEnhancementTab::SelectDir(wchar_t* Title, int EditCtrl)
 {
 	wchar_t Buffer[MAX_PATH], Directory[MAX_PATH];
 	LPITEMIDLIST pidl;
-	BROWSEINFOW bi;
+	BROWSEINFOW bi = {};
 
 	CWindow EditWnd = GetDlgItem(EditCtrl);
 	int TxtLen = EditWnd.GetWindowTextLength();
@@ -314,13 +314,8 @@ void CTextureEnhancementTab::SelectDir(wchar_t* Title, int EditCtrl)
 	if (gWinEscapeApi.ChooseDirectory)
 	{
 		std::string initialDir = WideToUtf8(EditText.c_str());
-		std::string out(MAX_PATH * 4, '\0');
-		size_t len = gWinEscapeApi.ChooseDirectory(m_hWnd, Title, initialDir.empty() ? nullptr : initialDir.c_str(), &out[0], out.size());
-		if (len >= out.size())
-		{
-			out.assign(len + 1, '\0');
-			len = gWinEscapeApi.ChooseDirectory(m_hWnd, Title, initialDir.empty() ? nullptr : initialDir.c_str(), &out[0], out.size());
-		}
+		std::string out(32767 * 3 + 1, '\0');
+		const size_t len = gWinEscapeApi.ChooseDirectory(m_hWnd, Title, initialDir.empty() ? nullptr : initialDir.c_str(), &out[0], out.size());
 		if (len > 0 && len < out.size())
 			EditWnd.SetWindowText(Utf8ToWide(out.c_str(), len).c_str());
 		return;
@@ -331,13 +326,17 @@ void CTextureEnhancementTab::SelectDir(wchar_t* Title, int EditCtrl)
 	bi.pszDisplayName = Buffer;
 	bi.lpszTitle = Title;
 	bi.ulFlags = BIF_RETURNFSANCESTORS | BIF_RETURNONLYFSDIRS;
-	bi.lpfn = (BFFCALLBACK)SelectDirCallBack;
-	bi.lParam = (DWORD)EditText.c_str();
-	if ((pidl = SHBrowseForFolderW(&bi)) != NULL && SHGetPathFromIDListW(pidl, Directory))
-		EditWnd.SetWindowText(Directory);
+	bi.lpfn = SelectDirCallBack;
+	bi.lParam = reinterpret_cast<LPARAM>(EditText.c_str());
+	if ((pidl = SHBrowseForFolderW(&bi)) != NULL)
+	{
+		if (SHGetPathFromIDListW(pidl, Directory))
+			EditWnd.SetWindowText(Directory);
+		CoTaskMemFree(pidl);
+	}
 }
 
-int CALLBACK CTextureEnhancementTab::SelectDirCallBack(HWND hwnd, uint32_t uMsg, uint32_t /*lp*/, uint32_t lpData)
+int CALLBACK CTextureEnhancementTab::SelectDirCallBack(HWND hwnd, UINT uMsg, LPARAM /*lp*/, LPARAM lpData)
 {
 	switch (uMsg)
 	{
