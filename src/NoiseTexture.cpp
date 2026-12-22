@@ -2,11 +2,9 @@
 #define _CRT_RAND_S
 #endif
 
-#include <thread>
-#include <algorithm>
 #include <random>
-#include <functional>
 #include <cstdlib>
+#include <cstring>
 #include <Graphics/Context.h>
 #include <Graphics/Parameters.h>
 #include "FrameBuffer.h"
@@ -16,12 +14,12 @@
 #include "Textures.h"
 #include "NoiseTexture.h"
 #include "DisplayWindow.h"
-#include "DisplayLoadProgress.h"
 
 using namespace graphics;
 
 #define NOISE_TEX_WIDTH 640
 #define NOISE_TEX_HEIGHT 580
+static_assert((NOISE_TEX_WIDTH * NOISE_TEX_HEIGHT) % 4 == 0, "noise is filled 4 bytes at a time");
 
 NoiseTexture g_noiseTexture;
 
@@ -45,62 +43,16 @@ u32 Rand(u32 rand_value)
 	return rand_value;
 }
 
-static
-void FillTextureData(u32 _seed, NoiseTexturesData * _pData, u32 _start, u32 _stop)
-{
-	srand(_seed);
-	for (u32 i = _start; i < _stop; ++i) {
-		auto & vec = _pData->at(i);
-		const size_t sz = vec.size();
-		u32 rand_value(0U);
-		for (size_t t = 0; t < sz; ++t) {
-			rand_value = Rand(rand_value);
-			vec[t] = rand_value & 0xFF;
-		}
-	}
-}
-
-
 void NoiseTexture::_fillTextureData()
 {
-	displayLoadProgress("INIT NOISE TEXTURES. PLEASE WAIT...");
-
-	for (auto& vec : m_texData)
+	std::mt19937 engine{std::random_device{}()};
+	for (auto& vec : m_texData) {
 		vec.resize(NOISE_TEX_WIDTH * NOISE_TEX_HEIGHT);
-
-	const u32 concurentThreadsSupported = std::thread::hardware_concurrency();
-	if (concurentThreadsSupported > 1) {
-		const u32 numThreads = concurentThreadsSupported;
-		u32 chunk = NOISE_TEX_NUM / numThreads;
-		if (NOISE_TEX_NUM % numThreads != 0)
-			chunk++;
-
-		std::uniform_int_distribution<u32> uint_dist;
-		std::mt19937 engine; // Mersenne twister MT19937
-		engine.seed(std::mt19937::default_seed);
-		auto generator = std::bind(uint_dist, engine);
-
-		std::vector<std::thread> threads;
-		u32 start = 0;
-		do {
-			threads.emplace_back(
-				FillTextureData,
-				generator(),
-				&m_texData,
-				start,
-				std::min(start + chunk, static_cast<u32>(m_texData.size())));
-			start += chunk;
-		} while (start < NOISE_TEX_NUM - chunk);
-
-		FillTextureData(generator(), &m_texData, start, static_cast<u32>(m_texData.size()));
-
-		for (auto& t : threads)
-			t.join();
-	} else {
-		FillTextureData(static_cast<u32>(time(nullptr)), &m_texData, 0, static_cast<u32>(m_texData.size()));
+		for (size_t t = 0; t < vec.size(); t += sizeof(u32)) {
+			const u32 value = static_cast<u32>(engine());
+			memcpy(&vec[t], &value, sizeof(value));
+		}
 	}
-
-	displayLoadProgress("");
 }
 
 
