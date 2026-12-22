@@ -16,6 +16,13 @@ jobs:
     - name: Checkout Code
       uses: actions/checkout@v4
 
+    - name: Download ANGLE static libs
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path angle | Out-Null
+        Invoke-WebRequest -Uri "https://github.com/Luna-Project64/angle-static/releases/download/03.03.2024/libANGLE_static.7z" -OutFile libANGLE_static.7z
+        7z x libANGLE_static.7z -oangle -y
+
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
 
