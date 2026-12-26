@@ -121,23 +121,18 @@ struct MemoryProtectionGuard
 	}
 };
 
-#ifdef __SEH__
-#define GLN_TRY __try
-#define GLN_EXCEPT __except(memoryFilter(_exception_code(), _exception_info()))
-#define GLN_ENDTRY
-#elif defined(DOWS)
+#ifdef DOWS
 #include "wine/exception.h"
 #define GLN_TRY __TRY
 #define GLN_EXCEPT __EXCEPT(dows_filter)
 #define GLN_ENDTRY __ENDTRY
-
 static int dows_filter(struct _EXCEPTION_POINTERS* ptr)
 {
 	return memoryFilter(ptr->ExceptionRecord->ExceptionCode, ptr);
 }
 #else
-#define GLN_TRY
-#define GLN_EXCEPT
+#define GLN_TRY __try
+#define GLN_EXCEPT __except (memoryFilter(_exception_code(), _exception_info()))
 #define GLN_ENDTRY
 #endif
 
