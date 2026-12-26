@@ -709,7 +709,7 @@ static void tmemAddCacheEntry(uint32_t address, uint32_t tmemIdx, uint16_t qword
 	entry.qwords = qwords;
 	entry.dxt = dxt;
 	entry.crc = CRC_Calculate(0xffffffff, &TMEM[tmemIdx], qwords << 3);
-#if 0
+#ifdef DOWS
 	__builtin_memcpy(tmem.data, &TMEM[tmemIdx], qwords << 3);
 #else
 	__movsd((unsigned long*)tmem.data, (unsigned long*)&TMEM[tmemIdx], qwords << 1);
@@ -735,7 +735,7 @@ static bool tmemTryLoadFromCache(uint32_t address, uint32_t tmemIdx, uint16_t qw
 
 	uint32_t hash = hashInt32(address);
 	const TmemCacheEntryDesc& entry = sTmemCacheEntryDescriptors[hash];
-#if 0
+#ifdef DOWS
 	__builtin_memcpy(&TMEM[tmemIdx], cacheEntry->data, qwords << 3);
 #else
 	__movsd((unsigned long*)&TMEM[tmemIdx], (unsigned long*)cacheEntry->data, qwords << 1);
