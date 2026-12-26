@@ -207,12 +207,12 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <Link>
-      <AdditionalDependencies>opengl32.lib;Cfgmgr32.lib;dxguid.lib;DXGI.lib;Comdlg32.lib;libANGLE_static.lib;angle_gpu_info_util.lib;bin\Win32\Debug\lib\GLideNUI-wtl.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;d3d11.lib;Cfgmgr32.lib;dxguid.lib;DXGI.lib;Comdlg32.lib;libANGLE_static.lib;angle_gpu_info_util.lib;bin\$(Platform)\Debug\lib\GLideNUI-wtl.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <Link>
-      <AdditionalDependencies>legacy_stdio_definitions.lib;opengl32.lib;Cfgmgr32.lib;dxguid.lib;DXGI.lib;Comdlg32.lib;libANGLE_static.lib;angle_gpu_info_util.lib;bin\Win32\Release\lib\GLideNUI-wtl.lib;freetype253MT.lib</AdditionalDependencies>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;opengl32.lib;d3d11.lib;Cfgmgr32.lib;dxguid.lib;DXGI.lib;Comdlg32.lib;libANGLE_static.lib;angle_gpu_info_util.lib;bin\$(Platform)\Release\lib\GLideNUI-wtl.lib;freetype253MT.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug' Or '$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release' Or '$(Configuration)'=='Release_mupenplus'">
@@ -277,6 +277,48 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClCompile Include="..\..\src\Graphics\CombinerProgram.cpp" />
     <ClCompile Include="..\..\src\Graphics\Context.cpp" />
     <ClCompile Include="..\..\src\Graphics\ObjectHandle.cpp" />
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Constants.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_ContextImpl.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Device.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_DisplayWindow.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Drawer.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Readback.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Resources.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_StateCache.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramBuilder.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_SpecialShaders.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\GLFunctions.cpp" />
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerInputs.cpp" />
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerProgramBuilder.cpp" />
@@ -438,6 +480,22 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClInclude Include="..\..\src\Graphics\ContextImpl.h" />
     <ClInclude Include="..\..\src\Graphics\FramebufferTextureFormats.h" />
     <ClInclude Include="..\..\src\Graphics\ObjectHandle.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Constants.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_ContextImpl.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Device.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_DisplayWindow.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Drawer.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Readback.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Resources.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_StateCache.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramBuilder.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_SpecialShaders.h" />
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Convert.h" />
+    <ClInclude Include="..\..\src\Graphics\OpenGLContext\windows\windows_DisplayWindow.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLFunctions.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerInputs.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerProgramBuilder.h" />

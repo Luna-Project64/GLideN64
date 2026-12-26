@@ -240,6 +240,7 @@
 #define IDC_RADIO_DEPTH_WRITE_ADAPTIVE  1196
 #define IDC_RADIO_DEPTH_WRITE_ENABLED   1197
 #define IDC_RADIO_DEPTH_WRITE_DISABLED  1198
+#define IDC_RADIO_DIRECT3D_NATIVE       1199
 
 // Next default values for new objects
 // 
@@ -247,7 +248,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        135
 #define _APS_NEXT_COMMAND_VALUE         40002
-#define _APS_NEXT_CONTROL_VALUE         1194
+#define _APS_NEXT_CONTROL_VALUE         1200
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

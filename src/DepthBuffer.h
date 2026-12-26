@@ -43,6 +43,7 @@ struct DepthBuffer
 	graphics::ObjectHandle m_copyFBO;
 	CachedTexture *m_pDepthBufferCopyTexture;
 	bool m_copied;
+	u32 m_copiedWriteCount;
 
 private:
 	void _initDepthImageTexture(FrameBuffer * _pBuffer, CachedTexture& _cachedTexture, graphics::ObjectHandle & _clearFBO);

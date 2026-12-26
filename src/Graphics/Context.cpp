@@ -1,5 +1,10 @@
 #include "Context.h"
 #include "OpenGLContext/opengl_ContextImpl.h"
+#if defined(OS_WINDOWS) && !defined(MUPENPLUSAPI)
+#define D3D11_CONTEXT
+#include "D3D11Context/d3d11_ContextImpl.h"
+#endif
+#include <Config.h>
 
 using namespace graphics;
 
@@ -25,7 +30,12 @@ Context::~Context() {
 
 void Context::init()
 {
-	m_impl.reset(new opengl::ContextImpl);
+#ifdef D3D11_CONTEXT
+	if (config.angle.renderer == Config::arDirectX11Native)
+		m_impl.reset(new d3d11::ContextImpl);
+	else
+#endif
+		m_impl.reset(new opengl::ContextImpl);
 	m_impl->init();
 	m_fbTexFormats.reset(m_impl->getFramebufferTextureFormats());
 	Multisampling = m_impl->isSupported(SpecialFeatures::Multisampling);
@@ -174,6 +184,11 @@ u32 Context::convertInternalTextureFormat(u32 _format) const
 void Context::textureBarrier()
 {
 	m_impl->textureBarrier();
+}
+
+u32 Context::getFramebufferWriteCount(ObjectHandle _framebuffer, bool _depth) const
+{
+	return m_impl->getFramebufferWriteCount(_framebuffer, _depth);
 }
 
 /*---------------Framebuffer-------------*/

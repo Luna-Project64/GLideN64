@@ -57,6 +57,7 @@ FrameBuffer::FrameBuffer()
 	, m_resolved(false)
 	, m_pSubTexture(nullptr)
 	, m_copied(false)
+	, m_copiedWriteCount(0)
 	, m_pFrameBufferCopyTexture(nullptr)
 	, m_copyFBO(ObjectHandle::defaultFramebuffer)
 	, m_validityChecked(0)
@@ -440,7 +441,8 @@ void FrameBuffer::_initCopyTexture()
 
 CachedTexture * FrameBuffer::_copyFrameBufferTexture()
 {
-	if (m_copied)
+	const u32 writeCount = gfxContext.getFramebufferWriteCount(m_FBO, false);
+	if (m_copied && m_copiedWriteCount == writeCount)
 		return m_pFrameBufferCopyTexture;
 
 	if (m_pFrameBufferCopyTexture == nullptr)
@@ -466,6 +468,7 @@ CachedTexture * FrameBuffer::_copyFrameBufferTexture()
 	frameBufferList().setCurrentDrawBuffer();
 
 	m_copied = true;
+	m_copiedWriteCount = writeCount;
 	return m_pFrameBufferCopyTexture;
 }
 

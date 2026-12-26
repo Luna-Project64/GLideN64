@@ -216,10 +216,10 @@ static bool isWine(void)
 
 void Config::validate()
 {
-	// Only OpenGL is capable of FB emulation
+	// Only OpenGL and native DirectX 11 are capable of FB emulation
 	if (frameBufferEmulation.enable != 0)
 	{
-		if (!frameBufferEmulation.noForceGL)
+		if (!frameBufferEmulation.noForceGL && angle.renderer != arDirectX11Native)
 		{
 			config.angle.renderer = config.arOpenGL;
 		}
@@ -227,7 +227,7 @@ void Config::validate()
 
 #ifndef DOWS
 	bool wine = isWine();
-	if (config.angle.renderer == config.arDirectX11 && wine)
+	if ((config.angle.renderer == config.arDirectX11 || config.angle.renderer == config.arDirectX11Native) && wine)
 	{
 		config.angle.renderer = config.arOpenGL;
 	}
@@ -252,7 +252,7 @@ void Config::validate()
 			graphics2D.correctTexrectCoords = tcDisable;
 	}
 
-	if (config.angle.renderer != arOpenGL)
+	if (config.angle.renderer != arOpenGL && config.angle.renderer != arDirectX11Native)
 	{
 		// Does not work currently
 		config.video.fxaa = 0;

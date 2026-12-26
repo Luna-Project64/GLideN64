@@ -116,6 +116,9 @@ bool DisplayWindow::resizeWindow()
 	if (!m_bResizeWindow)
 		return false;
 	m_drawer._destroyData();
+	// Combiner is destroyed. It is created again when the microcode is loaded.
+	GBI.destroy();
+	RSP.uc_start = RSP.uc_dstart = 0;
 	if (!_resizeWindow())
 		_start();
 	updateScale();

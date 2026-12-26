@@ -13,6 +13,8 @@
 #include <DisplayWindow.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#include <Graphics/D3D11Context/d3d11_DisplayWindow.h>
+#include "windows_DisplayWindow.h"
 
 bool DisplayWindow::m_bToggleFullscreen = false;
 
@@ -36,24 +38,6 @@ extern "C"
 
 extern void SaveScreenshot(const char* _folder, const char* _name, int _width, int _height, const unsigned char* _data);
 extern void WaitForScreenshot();
-
-class DisplayWindowWindows : public DisplayWindow
-{
-protected:
-	DisplayWindowWindows() = default;
-
-	bool _start() override;
-	void _stop() override;
-
-	void _saveScreenshot() override;
-	void _saveBufferContent(graphics::ObjectHandle _fbo, CachedTexture* _pTexture) override;
-	bool _resizeWindow() override;
-	void _changeWindow() override;
-	void _readScreen(void** _pDest, long* _pWidth, long* _pHeight) override;
-	void _readScreen2(void* _dest, int* _width, int* _height, int _front) override {}
-	graphics::ObjectHandle _getDefaultFramebuffer() override;
-	bool _borderlessDevice();
-};
 
 #ifndef DOWS
 class DisplayWindowEGL final : public DisplayWindowWindows
@@ -99,42 +83,36 @@ DisplayWindow & DisplayWindow::get()
 
 void DisplayWindow::reset()
 {
-	bool justRefreshSize = false;
+	// Keep the window, if it was made for the current renderer.
 	DisplayWindow* cur = TheWindow.get();
-	if (cur)
+	switch (config.angle.renderer)
 	{
-		if (config.angle.renderer == config.arOpenGL)
-		{
-			if (dynamic_cast<DisplayWindowWGL*>(cur))
-				justRefreshSize = true;
-		}
-		else
-		{
-#ifndef DOWS
-			if (dynamic_cast<DisplayWindowEGL*>(cur))
-				justRefreshSize = true;
-#endif
-		}
-	}
-
-	if (justRefreshSize)
-	{
-		return;
-	}
-
-#ifndef DOWS
-	TheWindow.reset();
-	if (config.angle.renderer == config.arOpenGL)
-	{
+	case Config::arOpenGL:
+		if (dynamic_cast<DisplayWindowWGL*>(cur))
+			return;
+		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowWGL>();
-	}
-	else
-	{
+		break;
+	case Config::arDirectX11Native:
+		if (dynamic_cast<DisplayWindowD3D11*>(cur))
+			return;
+		TheWindow.reset();
+		TheWindow = std::make_unique<DisplayWindowD3D11>();
+		break;
+	default:
+#ifndef DOWS
+		if (dynamic_cast<DisplayWindowEGL*>(cur))
+			return;
+		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowEGL>();
-	}
-#else
-	TheWindow = std::make_unique<DisplayWindowWGL>();
 #endif
+		break;
+	}
+}
+
+HWND DisplayWindowWindows::_getRenderWindow()
+{
+	return hRenderWindow;
 }
 
 bool DisplayWindowWindows::_start()

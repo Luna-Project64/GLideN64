@@ -48,6 +48,7 @@ struct FrameBuffer
 	bool m_isMainBuffer;
 	bool m_readable;
 	bool m_copied;
+	u32 m_copiedWriteCount;
 
 	struct {
 		u32 uls, ult;

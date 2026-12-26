@@ -163,6 +163,20 @@ else(MUPENPLUSAPI)
 	common/GLFunctions.cpp
 	windows/ZilmarAPIImpl_windows.cpp
 	Graphics/OpenGLContext/windows/windows_DisplayWindow.cpp
+	Graphics/D3D11Context/d3d11_Blit.cpp
+	Graphics/D3D11Context/d3d11_Constants.cpp
+	Graphics/D3D11Context/d3d11_ContextImpl.cpp
+	Graphics/D3D11Context/d3d11_Device.cpp
+	Graphics/D3D11Context/d3d11_DisplayWindow.cpp
+	Graphics/D3D11Context/d3d11_Drawer.cpp
+	Graphics/D3D11Context/d3d11_Readback.cpp
+	Graphics/D3D11Context/d3d11_Resources.cpp
+	Graphics/D3D11Context/d3d11_StateCache.cpp
+	Graphics/D3D11Context/hlsl_CombinerProgramBuilder.cpp
+	Graphics/D3D11Context/hlsl_CombinerProgramImpl.cpp
+	Graphics/D3D11Context/hlsl_CombinerProgramUniformFactory.cpp
+	Graphics/D3D11Context/hlsl_ShaderStorage.cpp
+	Graphics/D3D11Context/hlsl_SpecialShaders.cpp
   )
   set(GLideN64_DLL_NAME GLideN64)
 endif(MUPENPLUSAPI)
@@ -364,9 +378,9 @@ if( CMAKE_BUILD_TYPE STREQUAL "Debug")
 	endif (NOHQ)
   else(SDL)
 	if (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} ${FREETYPE_LIBRARIES} osald )
+	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald )
 	else (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} ${FREETYPE_LIBRARIES} osald GLideNHQd )
+	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald GLideNHQd )
 	endif (NOHQ)
   endif(SDL)
 endif( CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -397,9 +411,9 @@ if( CMAKE_BUILD_TYPE STREQUAL "Release")
 	endif (NOHQ)
   else(SDL)
 	if (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} ${FREETYPE_LIBRARIES} osal )
+	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal )
 	else (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} ${FREETYPE_LIBRARIES} osal GLideNHQ )
+	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal GLideNHQ )
 	endif (NOHQ)
   endif(SDL)
 endif( CMAKE_BUILD_TYPE STREQUAL "Release")

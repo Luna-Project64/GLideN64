@@ -154,6 +154,10 @@ namespace graphics {
 
 		void textureBarrier();
 
+		// Changes when the color or depth attachment of the framebuffer is written.
+		// Always 0 if the backend does not need to know, when a copy of the framebuffer gets outdated.
+		u32 getFramebufferWriteCount(ObjectHandle _framebuffer, bool _depth) const;
+
 		/*---------------Framebuffer-------------*/
 
 		const FramebufferTextureFormats & getFramebufferTextureFormats();

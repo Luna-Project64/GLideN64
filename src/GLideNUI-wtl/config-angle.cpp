@@ -25,6 +25,7 @@ void CAngleTab::LoadSettings(bool /*blockCustomSettings*/) {
 #endif
 	CButton(GetDlgItem(IDC_RADIO_VULKAN)).SetCheck(config.angle.renderer == Config::arVulkan ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_OPENGL)).SetCheck(config.angle.renderer == Config::arOpenGL ? BST_CHECKED : BST_UNCHECKED);
+	CButton(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE)).SetCheck(config.angle.renderer == Config::arDirectX11Native ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DIRECT3D)).SetCheck(config.angle.renderer == Config::arDirectX11 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).SetCheck((config.angle.directComposition) != 0 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_ADAPTIVE)).SetCheck(config.generalEmulation.enableFragmentDepthWrite == Config::FragDepthWriteMode::adaptive ? BST_CHECKED : BST_UNCHECKED);
@@ -51,6 +52,10 @@ void CAngleTab::SaveSettings() {
 	if (CButton(GetDlgItem(IDC_RADIO_OPENGL)).GetCheck() == BST_CHECKED)
 	{
 		config.angle.renderer = Config::arOpenGL;
+	}
+	if (CButton(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE)).GetCheck() == BST_CHECKED)
+	{
+		config.angle.renderer = Config::arDirectX11Native;
 	}
 	config.angle.directComposition = CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).GetCheck() == BST_CHECKED;
 	if (CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_ADAPTIVE)).GetCheck() == BST_CHECKED)

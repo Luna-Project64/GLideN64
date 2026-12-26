@@ -48,6 +48,12 @@
     <Filter Include="Source Files\Graphics">
       <UniqueIdentifier>{abdc978d-26cb-4c32-9b72-4c92b05f9e24}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Graphics\D3D11">
+      <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Graphics\D3D11">
+      <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Graphics\OpenGL">
       <UniqueIdentifier>{ac45d108-eb77-4831-b7aa-5efa9e48d4ec}</UniqueIdentifier>
     </Filter>
@@ -74,6 +80,48 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Constants.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_ContextImpl.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Device.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_DisplayWindow.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Drawer.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Readback.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Resources.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_StateCache.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramBuilder.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_SpecialShaders.cpp">
+      <Filter>Source Files\Graphics\D3D11</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\Combiner.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -406,6 +454,54 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Constants.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_ContextImpl.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Device.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_DisplayWindow.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Drawer.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Readback.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Resources.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_StateCache.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramBuilder.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_SpecialShaders.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Convert.h">
+      <Filter>Header Files\Graphics\D3D11</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\OpenGLContext\windows\windows_DisplayWindow.h">
+      <Filter>Header Files\Graphics\OpenGL\windows</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\3DMath.h">
       <Filter>Header Files</Filter>
     </ClInclude>

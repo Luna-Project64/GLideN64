@@ -28,6 +28,7 @@ DepthBuffer::DepthBuffer()
 	, m_resolved(false)
 	, m_pDepthBufferCopyTexture(nullptr)
 	, m_copied(false)
+	, m_copiedWriteCount(0)
 {
 	m_copyFBO = gfxContext.createFramebuffer();
 }
@@ -279,7 +280,8 @@ CachedTexture * DepthBuffer::resolveDepthBufferTexture(FrameBuffer * _pBuffer)
 
 CachedTexture * DepthBuffer::copyDepthBufferTexture(FrameBuffer * _pBuffer)
 {
-	if (m_copied)
+	const u32 writeCount = gfxContext.getFramebufferWriteCount(_pBuffer->m_FBO, true);
+	if (m_copied && m_copiedWriteCount == writeCount)
 		return m_pDepthBufferCopyTexture;
 
 	if (m_pDepthBufferCopyTexture == nullptr) {
@@ -325,6 +327,7 @@ CachedTexture * DepthBuffer::copyDepthBufferTexture(FrameBuffer * _pBuffer)
 	gfxContext.bindFramebuffer(bufferTarget::DRAW_FRAMEBUFFER, _pBuffer->m_FBO);
 
 	m_copied = true;
+	m_copiedWriteCount = writeCount;
 	return m_pDepthBufferCopyTexture;
 }
 
