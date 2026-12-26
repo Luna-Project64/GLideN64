@@ -1,6 +1,6 @@
 #include "Context.h"
 #include "OpenGLContext/opengl_ContextImpl.h"
-#if defined(OS_WINDOWS) && !defined(MUPENPLUSAPI)
+#if defined(OS_WINDOWS) && !defined(MUPENPLUSAPI) && !defined(DOWS)
 #define D3D11_CONTEXT
 #include "D3D11Context/d3d11_ContextImpl.h"
 #endif

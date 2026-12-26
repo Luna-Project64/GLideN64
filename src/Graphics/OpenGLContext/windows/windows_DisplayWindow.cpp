@@ -13,7 +13,9 @@
 #include <DisplayWindow.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#ifndef DOWS
 #include <Graphics/D3D11Context/d3d11_DisplayWindow.h>
+#endif
 #include "windows_DisplayWindow.h"
 
 bool DisplayWindow::m_bToggleFullscreen = false;
@@ -93,6 +95,7 @@ void DisplayWindow::reset()
 		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowWGL>();
 		break;
+#ifndef DOWS
 	case Config::arDirectX11Native:
 		if (dynamic_cast<DisplayWindowD3D11*>(cur))
 			return;
@@ -100,13 +103,12 @@ void DisplayWindow::reset()
 		TheWindow = std::make_unique<DisplayWindowD3D11>();
 		break;
 	default:
-#ifndef DOWS
 		if (dynamic_cast<DisplayWindowEGL*>(cur))
 			return;
 		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowEGL>();
-#endif
 		break;
+#endif
 	}
 }
 
