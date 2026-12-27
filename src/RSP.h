@@ -14,6 +14,8 @@ typedef struct
 	s32 count;
 	bool busy, halt, infloop;
 	bool LLE;
+	bool cmdPreservesState;
+	bool statePreserved;
 	char romname[21];
 	char pluginpath[PLUGIN_PATH_SIZE];
 } RSPInfo;

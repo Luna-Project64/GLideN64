@@ -710,6 +710,14 @@ void GraphicsDrawer::_updateStates(DrawingState _drawingState) const
 	}
 }
 
+bool GraphicsDrawer::_needUpdateTriangleStates() const
+{
+	if (!RSP.statePreserved || isHWLightingAllowed())
+		return true;
+	return (gSP.changed & (CHANGED_VIEWPORT | CHANGED_TEXTURE | CHANGED_GEOMETRYMODE)) != 0
+	    || (gDP.changed & (CHANGED_RENDERMODE | CHANGED_CYCLETYPE | CHANGED_SCISSOR | CHANGED_TMEM | CHANGED_TILE)) != 0;
+}
+
 void GraphicsDrawer::_prepareDrawTriangle()
 {
 	m_texrectDrawer.draw();
@@ -717,8 +725,10 @@ void GraphicsDrawer::_prepareDrawTriangle()
 	if ((m_modifyVertices & MODIFY_XY) != 0)
 		gSP.changed &= ~CHANGED_VIEWPORT;
 
-	if (gSP.changed || gDP.changed)
+	if (_needUpdateTriangleStates()) {
 		_updateStates(DrawingState::Triangle);
+		RSP.statePreserved = RSP.cmdPreservesState;
+	}
 
 	m_drawingState = DrawingState::Triangle;
 

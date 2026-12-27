@@ -516,6 +516,7 @@ struct MicrocodeInfo
 struct GBIInfo
 {
 	GBIFunc cmd[256];
+	bool preservesState[256];
 
 	u32 PCStackSize;
 
@@ -538,6 +539,7 @@ struct GBIInfo
 
 private:
 	void _flushCommands();
+	void _classifyCommands();
 
 	void _makeCurrent(MicrocodeInfo * _pCurrent);
 	bool _makeExistingMicrocodeCurrent(u32 uc_start, u32 uc_dstart, u32 uc_dsize);

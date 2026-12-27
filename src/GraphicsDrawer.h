@@ -185,6 +185,7 @@ private:
 	void _updateStates(DrawingState _drawingState) const;
 	void _prepareDrawTriangle();
 	bool _canDraw() const;
+	bool _needUpdateTriangleStates() const;
 	void _drawThickLine(int _v0, int _v1, float _width);
 
 	void _drawOSD(const char *_pText, float _x, float & _y);

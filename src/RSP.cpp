@@ -29,6 +29,7 @@ RSPInfo		RSP;
 static
 void _ProcessDList()
 {
+	RSP.statePreserved = false;
 	while (!RSP.halt) {
 		if ((RSP.PC[RSP.PCi] + 8) > RDRAMSize) {
 #ifdef DEBUG_DUMP
@@ -56,9 +57,14 @@ void _ProcessDList()
 			--pci;
 		RSP.nextCmd = _SHIFTR(*(u32*)&RDRAM[RSP.PC[pci]], 24, 8);
 
+		RSP.cmdPreservesState = GBI.preservesState[RSP.cmd];
+		if (!RSP.cmdPreservesState)
+			RSP.statePreserved = false;
 		GBI.cmd[RSP.cmd](RSP.w0, RSP.w1);
 		RSP_CheckDLCounter();
 	}
+	RSP.cmdPreservesState = false;
+	RSP.statePreserved = false;
 }
 
 static

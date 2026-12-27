@@ -196,6 +196,14 @@ void GBIInfo::_flushCommands()
 	std::fill(std::begin(cmd), std::end(cmd), &GBI_Unknown);
 }
 
+void GBIInfo::_classifyCommands()
+{
+	static const GBIFunc preserving[] = { F3D_Tri1, F3DEX_Tri1, F3DEX_Tri2, F3DEX2_Tri1, F3D_Vtx, F3DEX_Vtx, F3DEX2_Vtx, F3D_Mtx, F3DEX2_Mtx, F3D_PopMtx, F3DEX2_PopMtx,
+		F3D_DList, F3D_EndDL };
+	for (u32 i = 0; i < 256; ++i)
+		preservesState[i] = std::find(std::begin(preserving), std::end(preserving), cmd[i]) != std::end(preserving);
+}
+
 void GBIInfo::_makeCurrent(MicrocodeInfo * _pCurrent)
 {
 	if (!m_pCurrent)
@@ -377,6 +385,7 @@ void GBIInfo::_makeCurrent(MicrocodeInfo * _pCurrent)
 			GBI_SetGBI(G_RDPHALF_1, F3DBETA_RDPHALF_1, F3D_RDPHalf_1);
 			GBI_SetGBI(G_RDPHALF_2, F3DBETA_RDPHALF_2, F3D_RDPHalf_2);
 		}
+		_classifyCommands();
 	} else if (m_pCurrent->NoN != _pCurrent->NoN) {
 		if (m_pCurrent->type == F3DEX3)
 			gfxContext.setClampMode(graphics::ClampMode::NoClipping);
