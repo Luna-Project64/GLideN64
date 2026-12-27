@@ -379,10 +379,12 @@ void ZSortBOSS_DrawObject(u8 * _addr, u32 _type)
 		vtx.x = _FIXED2FLOAT(((s16*)_addr)[0 ^ 1], 2);
 		vtx.y = _FIXED2FLOAT(((s16*)_addr)[1 ^ 1], 2);
 		vtx.z = 0.0f;
-		vtx.r = _FIXED2FLOATCOLOR(_addr[4^3], 8 );
-		vtx.g = _FIXED2FLOATCOLOR(_addr[5^3], 8 );
-		vtx.b = _FIXED2FLOATCOLOR(_addr[6^3], 8 );
-		vtx.a = _FIXED2FLOATCOLOR(_addr[7^3], 8 );
+		vtx.color = Vec{
+			_FIXED2FLOATCOLOR(_addr[4^3], 8 ),
+			_FIXED2FLOATCOLOR(_addr[5^3], 8 ),
+			_FIXED2FLOATCOLOR(_addr[6^3], 8 ),
+			_FIXED2FLOATCOLOR(_addr[7^3], 8 )
+		};
 		vtx.flag = 0;
 		vtx.HWLight = 0;
 		vtx.clip = 0;
@@ -519,9 +521,12 @@ void ZSortBOSS_Lighting( u32 _w0, u32 _w1 )
 	for(u32 i = 0; i < num; i++) {
 		SPVertex & vtx = pVtx[i];
 
-		vtx.nx = _FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8);
-		vtx.ny = _FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8);
-		vtx.nz = _FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8);
+		vtx.normal = Vec{
+			_FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8),
+			_FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8),
+			_FIXED2FLOAT(((s8*)DMEM)[(nsrs++)^3],8),
+			0.0f
+		};
 
 		// TODO: implement light vertex if ever needed
 		//gSPLightVertex(vtx);

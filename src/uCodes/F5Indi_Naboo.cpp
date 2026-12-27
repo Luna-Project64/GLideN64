@@ -768,10 +768,12 @@ void F5INDI_Tri(u32 _w0, u32 _w1)
 		SPVertex & vtx = drawer.getVertex(vert[i]);
 		const u8 *color = colorbase;
 		colorbase += 4;
-		vtx.r = color[3] * 0.0039215689f;
-		vtx.g = color[2] * 0.0039215689f;
-		vtx.b = color[1] * 0.0039215689f;
-		vtx.a = color[0] * 0.0039215689f;
+		vtx.color = Vec{
+			color[3] * 0.0039215689f,
+			color[2] * 0.0039215689f,
+			color[1] * 0.0039215689f,
+			color[0] * 0.0039215689f
+		};
 
 		if (useTex) {
 			const u32 st = texbase[i];
@@ -1566,10 +1568,12 @@ void F5Naboo_DrawPolygons()
 			vtxIdx[i] = (vtxAddr - 0x600) / 40;
 			SPVertex & vtx = drawer.getVertex(vtxIdx[i]);
 			u8* color = DMEM + 0x0B78 + idxs[i] * 2 + (data.HH & 0xFFF);
-			vtx.r = _FIXED2FLOATCOLOR(color[0 ^ 3], 8);
-			vtx.g = _FIXED2FLOATCOLOR(color[1 ^ 3], 8);
-			vtx.b = _FIXED2FLOATCOLOR(color[2 ^ 3], 8);
-			vtx.a = _FIXED2FLOATCOLOR(color[3 ^ 3], 8);
+			vtx.color = Vec{
+				_FIXED2FLOATCOLOR(color[0 ^ 3], 8),
+				_FIXED2FLOATCOLOR(color[1 ^ 3], 8),
+				_FIXED2FLOATCOLOR(color[2 ^ 3], 8),
+				_FIXED2FLOATCOLOR(color[3 ^ 3], 8)
+			};
 			alphaSum += color[3 ^ 3];
 		}
 		if (data.HH == 0) {

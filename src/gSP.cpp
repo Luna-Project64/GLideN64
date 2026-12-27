@@ -541,6 +541,13 @@ void gSPInverseTransformVector(Vec& vec, Mtx mtx)
 	vec[2] = mtx[2][0] * x + mtx[2][1] * y + mtx[2][2] * z;
 }
 
+static void setAmbientColor(SPVertex& vtx)
+{
+	Vec color = gSP.lights.rgb[gSP.numLights].vec();
+	color[3] = vtx.a;
+	vtx.color = color;
+}
+
 static void processStandardLight(u32 i, SPVertex& vtx)
 {
 #if 0
@@ -561,9 +568,7 @@ void gSPLightVertexStandard(u32 v, SPVertex * __restrict spVtx)
 	if (!isHWLightingAllowed()) {
 		for(int j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[v+j];
-			f32 a = vtx.a;
-			vtx.color = gSP.lights.rgb[gSP.numLights].vec();
-			vtx.a = a;
+			setAmbientColor(vtx);
 			vtx.HWLight = 0;
 
 			for (u32 i = 0; i < gSP.numLights; ++i) {
@@ -1003,9 +1008,7 @@ void gSPPointLightVertexZeldaMM(u32 v, Vec _vecPos[VNUM], SPVertex * __restrict 
 	for (int j = 0; j < VNUM; ++j) {
 		SPVertex & vtx = spVtx[v + j];
 		vtx.HWLight = 0;
-		vtx.r = gSP.lights.rgb[gSP.numLights][R];
-		vtx.g = gSP.lights.rgb[gSP.numLights][G];
-		vtx.b = gSP.lights.rgb[gSP.numLights][B];
+		setAmbientColor(vtx);
 		gSPTransformVector(_vecPos[j], gSP.matrix.modelView[gSP.matrix.modelViewi]);
 
 		for (u32 l = 0; l < gSP.numLights; ++l) {
@@ -1066,9 +1069,7 @@ void gSPLightVertexF3DEX3(u32 v, Vec _vecPos[VNUM], SPVertex* __restrict spVtx)
 		SPVertex& vtx = spVtx[v + j];
 		vtx.HWLight = 0;
 		Vec color = vtx.color;
-		vtx.r = gSP.lights.rgb[gSP.numLights][R];
-		vtx.g = gSP.lights.rgb[gSP.numLights][G];
-		vtx.b = gSP.lights.rgb[gSP.numLights][B];
+		setAmbientColor(vtx);
 		gSPTransformVector(_vecPos[j], gSP.matrix.modelView[gSP.matrix.modelViewi]);
 
 		bool wantAdvancedLighting = GBI.f3dex3Version() == 0 
@@ -1276,40 +1277,43 @@ u32 gSPLoadVertexData(const Vertex * __restrict orgVtx, SPVertex * __restrict sp
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = orgVtx->x;
-			vtx.y = orgVtx->y;
-			vtx.z = orgVtx->z;
+			vtx.pos = Vec{ (f32)orgVtx->x, (f32)orgVtx->y, (f32)orgVtx->z, 0.0f };
 			//vtx.flag = vertex->flag;
 			vtx.s = _FIXED2FLOAT( orgVtx->s, 5 );
 			vtx.t = _FIXED2FLOAT( orgVtx->t, 5 );
 
+			const f32 alpha = _FIXED2FLOATCOLOR(orgVtx->color.a, 8);
 			if (gSP.geometryMode & G_LIGHTING) {
 				if (gSP.geometryMode & F3DEX3_G_PACKED_NORMALS)
 				{
 					vtx.normal = unpackNormal(orgVtx->flag);
-					// RGB will be set in the if condition below
+					// Color will be set in the if condition below
 				}
 				else
 				{
-					vtx.nx = _FIXED2FLOATCOLOR(orgVtx->normal.x, 7);
-					vtx.ny = _FIXED2FLOATCOLOR(orgVtx->normal.y, 7);
-					vtx.nz = _FIXED2FLOATCOLOR(orgVtx->normal.z, 7);
-					if (isHWLightingAllowed()) {
-						vtx.r = orgVtx->normal.x;
-						vtx.g = orgVtx->normal.y;
-						vtx.b = orgVtx->normal.z;
-					}
+					vtx.normal = Vec{
+						_FIXED2FLOATCOLOR(orgVtx->normal.x, 7),
+						_FIXED2FLOATCOLOR(orgVtx->normal.y, 7),
+						_FIXED2FLOATCOLOR(orgVtx->normal.z, 7),
+						0.0f
+					};
+					if (isHWLightingAllowed())
+						vtx.color = Vec{ (f32)orgVtx->normal.x, (f32)orgVtx->normal.y, (f32)orgVtx->normal.z, alpha };
+					else
+						vtx.a = alpha;
 				}
 			}
 
 			if (!(gSP.geometryMode & G_LIGHTING)
 			 || ((gSP.geometryMode & G_LIGHTING) && (gSP.geometryMode & F3DEX3_G_PACKED_NORMALS)))
 			{
-				vtx.r = _FIXED2FLOATCOLOR(orgVtx->color.r, 8);
-				vtx.g = _FIXED2FLOATCOLOR(orgVtx->color.g, 8);
-				vtx.b = _FIXED2FLOATCOLOR(orgVtx->color.b, 8);
+				vtx.color = Vec{
+					_FIXED2FLOATCOLOR(orgVtx->color.r, 8),
+					_FIXED2FLOATCOLOR(orgVtx->color.g, 8),
+					_FIXED2FLOATCOLOR(orgVtx->color.b, 8),
+					alpha
+				};
 			}
-			vtx.a = _FIXED2FLOATCOLOR(orgVtx->color.a, 8);
 
 			++orgVtx;
 		}
@@ -1365,28 +1369,31 @@ u32 gSPLoadCIVertexData(const PDVertex * __restrict orgVtx, SPVertex * __restric
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = orgVtx->x;
-			vtx.y = orgVtx->y;
-			vtx.z = orgVtx->z;
+			vtx.pos = Vec{ (f32)orgVtx->x, (f32)orgVtx->y, (f32)orgVtx->z, 0.0f };
 			vtx.s = _FIXED2FLOAT( orgVtx->s, 5 );
 			vtx.t = _FIXED2FLOAT( orgVtx->t, 5 );
 			u8 *color = &RDRAM[gSP.vertexColorBase + (orgVtx->ci & 0xff)];
 
+			const f32 alpha = _FIXED2FLOATCOLOR(color[0], 8);
 			if (gSP.geometryMode & G_LIGHTING) {
-				vtx.nx = _FIXED2FLOATCOLOR((s8)color[3], 7);
-				vtx.ny = _FIXED2FLOATCOLOR((s8)color[2], 7);
-				vtx.nz = _FIXED2FLOATCOLOR((s8)color[1], 7);
-				if (isHWLightingAllowed()) {
-					vtx.r = (s8)color[3];
-					vtx.g = (s8)color[2];
-					vtx.b = (s8)color[1];
-				}
+				vtx.normal = Vec{
+					_FIXED2FLOATCOLOR((s8)color[3], 7),
+					_FIXED2FLOATCOLOR((s8)color[2], 7),
+					_FIXED2FLOATCOLOR((s8)color[1], 7),
+					0.0f
+				};
+				if (isHWLightingAllowed())
+					vtx.color = Vec{ (f32)(s8)color[3], (f32)(s8)color[2], (f32)(s8)color[1], alpha };
+				else
+					vtx.a = alpha;
 			} else {
-				vtx.r = _FIXED2FLOATCOLOR(color[3], 8);
-				vtx.g = _FIXED2FLOATCOLOR(color[2], 8);
-				vtx.b = _FIXED2FLOATCOLOR(color[1], 8);
+				vtx.color = Vec{
+					_FIXED2FLOATCOLOR(color[3], 8),
+					_FIXED2FLOATCOLOR(color[2], 8),
+					_FIXED2FLOATCOLOR(color[1], 8),
+					alpha
+				};
 			}
-			vtx.a = _FIXED2FLOATCOLOR(color[0], 8);
 
 			++orgVtx;
 		}
@@ -1434,14 +1441,19 @@ u32 gSPLoadDMAVertexData(u32 address, SPVertex * __restrict spVtx, u32 v0, u32 v
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = *(s16*)&RDRAM[address ^ 2];
-			vtx.y = *(s16*)&RDRAM[(address + 2) ^ 2];
-			vtx.z = *(s16*)&RDRAM[(address + 4) ^ 2];
+			vtx.pos = Vec{
+				(f32)*(s16*)&RDRAM[address ^ 2],
+				(f32)*(s16*)&RDRAM[(address + 2) ^ 2],
+				(f32)*(s16*)&RDRAM[(address + 4) ^ 2],
+				0.0f
+			};
 
-			vtx.r = _FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 6) ^ 3]), 8);
-			vtx.g = _FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 7) ^ 3]), 8);
-			vtx.b = _FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 8) ^ 3]), 8);
-			vtx.a = _FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 9) ^ 3]), 8);
+			vtx.color = Vec{
+				_FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 6) ^ 3]), 8),
+				_FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 7) ^ 3]), 8),
+				_FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 8) ^ 3]), 8),
+				_FIXED2FLOATCOLOR((*(u8*)&RDRAM[(address + 9) ^ 3]), 8)
+			};
 
 			address += 10;
 		}
@@ -1478,22 +1490,25 @@ u32 gSPLoadCBFDVertexData(const Vertex * __restrict orgVtx, SPVertex * __restric
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = orgVtx->x;
-			vtx.y = orgVtx->y;
-			vtx.z = orgVtx->z;
+			vtx.pos = Vec{ (f32)orgVtx->x, (f32)orgVtx->y, (f32)orgVtx->z, 0.0f };
 			vtx.s = _FIXED2FLOAT( orgVtx->s, 5 );
 			vtx.t = _FIXED2FLOAT( orgVtx->t, 5 );
 			vtx.flag = orgVtx->flag;
 			if (gSP.geometryMode & G_LIGHTING) {
 				const u32 normaleAddrOffset = ((vi+j)<<1);
-				vtx.nx = _FIXED2FLOATCOLOR(((s8*)RDRAM)[(gSP.cbfd.vertexNormalBase + normaleAddrOffset + 0) ^ 3], 7);
-				vtx.ny = _FIXED2FLOATCOLOR(((s8*)RDRAM)[(gSP.cbfd.vertexNormalBase + normaleAddrOffset + 1) ^ 3], 7);
-				vtx.nz = _FIXED2FLOATCOLOR((s8)(orgVtx->flag & 0xFF), 7);
+				vtx.normal = Vec{
+					_FIXED2FLOATCOLOR(((s8*)RDRAM)[(gSP.cbfd.vertexNormalBase + normaleAddrOffset + 0) ^ 3], 7),
+					_FIXED2FLOATCOLOR(((s8*)RDRAM)[(gSP.cbfd.vertexNormalBase + normaleAddrOffset + 1) ^ 3], 7),
+					_FIXED2FLOATCOLOR((s8)(orgVtx->flag & 0xFF), 7),
+					0.0f
+				};
 			}
-			vtx.r = _FIXED2FLOATCOLOR(orgVtx->color.r, 8);
-			vtx.g = _FIXED2FLOATCOLOR(orgVtx->color.g, 8);
-			vtx.b = _FIXED2FLOATCOLOR(orgVtx->color.b, 8);
-			vtx.a = _FIXED2FLOATCOLOR(orgVtx->color.a, 8);
+			vtx.color = Vec{
+				_FIXED2FLOATCOLOR(orgVtx->color.r, 8),
+				_FIXED2FLOATCOLOR(orgVtx->color.g, 8),
+				_FIXED2FLOATCOLOR(orgVtx->color.b, 8),
+				_FIXED2FLOATCOLOR(orgVtx->color.a, 8)
+			};
 			++orgVtx;
 		}
 		gSPProcessVertex<VNUM>(vi, spVtx);
@@ -1555,21 +1570,24 @@ u32 gSPLoadF3DAMVertexData(const Vertex * __restrict orgVtx, SPVertex * __restri
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = orgVtx->x;
-			vtx.y = orgVtx->y;
-			vtx.z = orgVtx->z;
+			vtx.pos = Vec{ (f32)orgVtx->x, (f32)orgVtx->y, (f32)orgVtx->z, 0.0f };
 			//vtx.flag = orgVtx->flag;
 			calcF3DAMTexCoords(orgVtx, vtx);
 			if (gSP.geometryMode & G_LIGHTING) {
-				vtx.nx = _FIXED2FLOATCOLOR( orgVtx->normal.x, 7 );
-				vtx.ny = _FIXED2FLOATCOLOR( orgVtx->normal.y, 7 );
-				vtx.nz = _FIXED2FLOATCOLOR( orgVtx->normal.z, 7 );
+				vtx.normal = Vec{
+					_FIXED2FLOATCOLOR(orgVtx->normal.x, 7),
+					_FIXED2FLOATCOLOR(orgVtx->normal.y, 7),
+					_FIXED2FLOATCOLOR(orgVtx->normal.z, 7),
+					0.0f
+				};
 				vtx.a = _FIXED2FLOATCOLOR(orgVtx->color.a,8);
 			} else {
-				vtx.r = _FIXED2FLOATCOLOR(orgVtx->color.r,8);
-				vtx.g = _FIXED2FLOATCOLOR(orgVtx->color.g,8);
-				vtx.b = _FIXED2FLOATCOLOR(orgVtx->color.b,8);
-				vtx.a = _FIXED2FLOATCOLOR(orgVtx->color.a,8);
+				vtx.color = Vec{
+					_FIXED2FLOATCOLOR(orgVtx->color.r, 8),
+					_FIXED2FLOATCOLOR(orgVtx->color.g, 8),
+					_FIXED2FLOATCOLOR(orgVtx->color.b, 8),
+					_FIXED2FLOATCOLOR(orgVtx->color.a, 8)
+				};
 			}
 			++orgVtx;
 		}
@@ -1618,9 +1636,7 @@ u32 gSPLoadSWVertexData(const SWVertex * __restrict orgVtx, SPVertex * __restric
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
-			vtx.x = orgVtx->x;
-			vtx.y = orgVtx->y;
-			vtx.z = orgVtx->z;
+			vtx.pos = Vec{ (f32)orgVtx->x, (f32)orgVtx->y, (f32)orgVtx->z, 0.0f };
 			++orgVtx;
 		}
 		gSPProcessVertex<VNUM>(vi, spVtx);
@@ -1690,15 +1706,15 @@ void gSPT3DUXVertex(u32 a, u32 n, u32 ci)
 		u32 v = i;
 		for (int j = 0; j < 4; ++j) {
 			SPVertex & vtx = spVtx[v+j];
-			vtx.x = vertex->x;
-			vtx.y = vertex->y;
-			vtx.z = vertex->z;
+			vtx.pos = Vec{ (f32)vertex->x, (f32)vertex->y, (f32)vertex->z, 0.0f };
 			vtx.s = 0;
 			vtx.t = 0;
-			vtx.r = _FIXED2FLOATCOLOR(color->r, 8);
-			vtx.g = _FIXED2FLOATCOLOR(color->g, 8);
-			vtx.b = _FIXED2FLOATCOLOR(color->b, 8);
-			vtx.a = _FIXED2FLOATCOLOR(color->a, 8);
+			vtx.color = Vec{
+				_FIXED2FLOATCOLOR(color->r, 8),
+				_FIXED2FLOATCOLOR(color->g, 8),
+				_FIXED2FLOATCOLOR(color->b, 8),
+				_FIXED2FLOATCOLOR(color->a, 8)
+			};
 			vertex++;
 			color++;
 		}
@@ -1707,15 +1723,15 @@ void gSPT3DUXVertex(u32 a, u32 n, u32 ci)
 #endif
 	for (; i < n; ++i) {
 		SPVertex & vtx = spVtx[i];
-		vtx.x = vertex->x;
-		vtx.y = vertex->y;
-		vtx.z = vertex->z;
+		vtx.pos = Vec{ (f32)vertex->x, (f32)vertex->y, (f32)vertex->z, 0.0f };
 		vtx.s = 0;
 		vtx.t = 0;
-		vtx.r = _FIXED2FLOATCOLOR(color->r, 8);
-		vtx.g = _FIXED2FLOATCOLOR(color->g, 8);
-		vtx.b = _FIXED2FLOATCOLOR(color->b, 8);
-		vtx.a = _FIXED2FLOATCOLOR(color->a, 8);
+		vtx.color = Vec{
+			_FIXED2FLOATCOLOR(color->r, 8),
+			_FIXED2FLOATCOLOR(color->g, 8),
+			_FIXED2FLOATCOLOR(color->b, 8),
+			_FIXED2FLOATCOLOR(color->a, 8)
+		};
 		gSPProcessVertex<1>(i, spVtx);
 		vertex++;
 		color++;

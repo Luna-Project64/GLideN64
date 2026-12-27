@@ -101,10 +101,12 @@ void ZSort_DrawObject (u8 * _addr, u32 _type)
 		vtx.x = _FIXED2FLOAT(((s16*)_addr)[0 ^ 1], 2);
 		vtx.y = _FIXED2FLOAT(((s16*)_addr)[1 ^ 1], 2);
 		vtx.z = 0.0f;
-		vtx.r = _addr[4^3] * 0.0039215689f;
-		vtx.g = _addr[5^3] * 0.0039215689f;
-		vtx.b = _addr[6^3] * 0.0039215689f;
-		vtx.a = _addr[7^3] * 0.0039215689f;
+		vtx.color = Vec{
+			_addr[4^3] * 0.0039215689f,
+			_addr[5^3] * 0.0039215689f,
+			_addr[6^3] * 0.0039215689f,
+			_addr[7^3] * 0.0039215689f
+		};
 		vtx.flag = 0;
 		vtx.HWLight = 0;
 		vtx.clip = 0;
@@ -257,9 +259,12 @@ void ZSort_Lighting( u32 _w0, u32 _w1 )
 	for (u32 i = 0; i < num; i++) {
 		SPVertex & vtx = pVtx[i];
 
-		vtx.nx = ((s8*)DMEM)[(nsrs++)^3];
-		vtx.ny = ((s8*)DMEM)[(nsrs++)^3];
-		vtx.nz = ((s8*)DMEM)[(nsrs++)^3];
+		vtx.normal = Vec{
+			(f32)((s8*)DMEM)[(nsrs++)^3],
+			(f32)((s8*)DMEM)[(nsrs++)^3],
+			(f32)((s8*)DMEM)[(nsrs++)^3],
+			0.0f
+		};
 		TransformVectorNormalize( vtx.normal, gSP.matrix.modelView[gSP.matrix.modelViewi] );
 		gSPLightVertex(vtx);
 		Vec fLightDir = {vtx.nx, vtx.ny, vtx.nz};

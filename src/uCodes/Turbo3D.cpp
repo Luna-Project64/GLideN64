@@ -160,10 +160,12 @@ void Turbo3D_LoadObject(u32 pstate, u32 pvtx, u32 ptri)
 			const VtxOut *pVertices = (VtxOut*)&RDRAM[vtxAddr];
 			for (u32 i = 0; i < ostate->vtxCount; ++i) {
 				SPVertex & vtx = drawer.getVertex(i);
-				vtx.x = _FIXED2FLOAT(pVertices[i].xscrn, 2);
-				vtx.y = _FIXED2FLOAT(pVertices[i].yscrn, 2);
-				vtx.z = _FIXED2FLOAT(pVertices[i].zscrn, 16);
-				vtx.w = 1.0f;
+				vtx.pos = Vec{
+					_FIXED2FLOAT(pVertices[i].xscrn, 2),
+					_FIXED2FLOAT(pVertices[i].yscrn, 2),
+					_FIXED2FLOAT(pVertices[i].zscrn, 16),
+					1.0f
+				};
 			}
 			for (int t = 0; t < ostate->triCount; ++t) {
 				T3DTriN * tri = (T3DTriN*)&RDRAM[addr];
