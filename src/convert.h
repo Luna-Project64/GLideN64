@@ -106,6 +106,16 @@ void DWordInterleaveWrap(u32 *src, u32 srcIdx, u32 srcMask, u32 numQWords);
 template<u32 srcMask>
 static inline void DWordInterleaveWrap(u32* src, u32 srcIdx, u32 numQWords)
 {
+	if (srcIdx + numQWords * 2 <= srcMask + 1) {
+		u32* dwords = src + srcIdx;
+		for (u32 i = 0; i < numQWords; ++i) {
+			const u32 p0 = dwords[i * 2];
+			dwords[i * 2] = dwords[i * 2 + 1];
+			dwords[i * 2 + 1] = p0;
+		}
+		return;
+	}
+
 	u32 p0, idx0, idx1;
 	while (numQWords--) {
 		idx0 = srcIdx++ & srcMask;
@@ -113,7 +123,7 @@ static inline void DWordInterleaveWrap(u32* src, u32 srcIdx, u32 numQWords)
 		p0 = src[idx0];
 		src[idx0] = src[idx1];
 		src[idx1] = p0;
-}
+	}
 }
 
 inline u16 swapword( u16 value )

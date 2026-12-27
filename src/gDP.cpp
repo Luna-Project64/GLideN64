@@ -697,7 +697,7 @@ static inline uint32_t hashInt32(uint32_t x)
 {
 	// given values normally passed, this will give a very good spread
 	// return (x >> 10) % TMEM_CACHE_SIZE;
-	return std::hash<uint32_t>()(x) & (TMEM_CACHE_SIZE - 1);
+	return XXH3_64bits(&x, sizeof(x)) & (TMEM_CACHE_SIZE - 1);
 }
 
 static void tmemAddCacheEntry(uint32_t address, uint32_t tmemIdx, uint16_t qwords, uint16_t dxt)
@@ -740,7 +740,7 @@ static bool tmemTryLoadFromCache(uint32_t address, uint32_t tmemIdx, uint16_t qw
 #else
 	__movsd((unsigned long*)&TMEM[tmemIdx], (unsigned long*)cacheEntry->data, qwords << 1);
 #endif
-	tmemCacheHashSet(tmemIdx, qwords, entry.crc);
+	tmemCacheHashSet(tmemIdx, qwords << 3, entry.crc);
 	return true;
 }
 
@@ -811,30 +811,19 @@ void gDPLoadBlock(u32 tile, u32 uls, u32 ult, u32 lrs, u32 dxt)
 		{
 			UnswapCopyWrap<0xFFF>(RDRAM, address, (u8*)TMEM, tmemAddr << 3, bytes);
 			if (dxt != 0) {
+				const u32 end = tmemAddr + (bytes >> 3);
 				u32 dxtCounter = 0;
-				u32 qwords = (bytes >> 3);
-				u32 line = 0;
-				while (true) {
-					do {
-						++tmemAddr;
-						--qwords;
-						if (qwords == 0)
-							goto end_dxt_test;
-						dxtCounter += dxt;
-					} while ((dxtCounter & 0x800) == 0);
-					do {
-						++line;
-						--qwords;
-						if (qwords == 0)
-							goto end_dxt_test;
-						dxtCounter += dxt;
-					} while ((dxtCounter & 0x800) != 0);
-					DWordInterleaveWrap((u32*)TMEM, tmemAddr << 1, 0x3FF, line);
-					tmemAddr += line;
-					line = 0;
+				while (tmemAddr < end) {
+					const bool swapped = (dxtCounter & 0x800) != 0;
+					u32 count = 1;
+					if (dxt <= 0x800)
+						count = (0x800 - (dxtCounter & 0x7FF) + dxt - 1) / dxt;
+					count = std::min(count, end - tmemAddr);
+					if (swapped)
+						DWordInterleaveWrap<0x3FF>((u32*)TMEM, tmemAddr << 1, count);
+					tmemAddr += count;
+					dxtCounter += count * dxt;
 				}
-			end_dxt_test:
-				DWordInterleaveWrap((u32*)TMEM, tmemAddr << 1, 0x3FF, line);
 			}
 
 			if (canCache)
