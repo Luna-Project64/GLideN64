@@ -1,0 +1,3 @@
+[submodule "src/Graphics/VulkanContext/glslang"]
+	path = src/Graphics/VulkanContext/glslang
+	url = https://github.com/KhronosGroup/glslang.git
