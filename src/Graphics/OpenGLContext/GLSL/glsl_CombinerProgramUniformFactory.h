@@ -9,7 +9,7 @@ namespace glsl {
 	public:
 		CombinerProgramUniformFactory(const opengl::GLInfo & _glInfo);
 
-		void buildUniforms(GLuint _program,
+		void buildUniforms(Program & _program,
 							const CombinerInputs & _inputs,
 							const CombinerKey & _key,
 							UniformGroups & _uniforms);

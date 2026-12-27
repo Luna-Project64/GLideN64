@@ -10,7 +10,9 @@
 
 void DisplayWindow::start()
 {
-	_start(); // TODO: process initialization error
+	// TODO: process other initialization errors
+	if (!_start() && _startFallback())
+		return;
 
 	graphics::ObjectHandle::defaultFramebuffer = _getDefaultFramebuffer();
 

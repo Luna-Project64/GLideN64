@@ -180,7 +180,8 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug' Or '$(Configuration)'=='Release'">
     <ClCompile>
-      <PreprocessorDefinitions>ANGLE_EXPORT=;EGLAPI=;WTL_UI;GL_APICALL=;GL_API=;EGL;GL_USE_UNIFORMBLOCK;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>ANGLE_EXPORT=;EGLAPI=;WTL_UI;GL_APICALL=;GL_API=;EGL;GL_USE_UNIFORMBLOCK;NOMINMAX;GRANITE_VULKAN_SPIRV_CROSS;VK_USE_PLATFORM_WIN32_KHR;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);../../src/Graphics/VulkanContext/glslang;../../src/Graphics/VulkanContext/glslang-generated;../../src/Graphics/VulkanContext/spirv-cross;../../src/Graphics/VulkanContext/granite/vulkan;../../src/Graphics/VulkanContext/granite/volk;../../src/Graphics/VulkanContext/granite/util;../../src/Graphics/VulkanContext/granite/vulkan-headers/include</AdditionalIncludeDirectories>
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>ZILMAR_API;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -345,6 +346,40 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\opengl_UnbufferedDrawer.cpp" />
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\opengl_Utils.cpp" />
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\opengl_BufferedDrawer.cpp" />
+    <ClCompile Include="..\..\src\Graphics\OpenGLContext\opengl_ProgramFactory.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Blit.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Commands.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ContextImpl.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Device.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_DisplayWindow.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Drawer.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ProgramFactory.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Readback.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Resources.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ShaderCompiler.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_StateCache.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="..\..\src\Graphics\OpenGLContext\windows\windows_DisplayWindow.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
     </ClCompile>
@@ -502,6 +537,7 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerProgramImpl.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_CombinerProgramUniformFactory.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_FXAA.h" />
+    <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_Program.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_ShaderPart.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_ShaderStorage.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\GLSL\glsl_SpecialShadersFactory.h" />
@@ -521,6 +557,19 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\opengl_UnbufferedDrawer.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\opengl_Utils.h" />
     <ClInclude Include="..\..\src\Graphics\OpenGLContext\opengl_BufferedDrawer.h" />
+    <ClInclude Include="..\..\src\Graphics\OpenGLContext\opengl_ProgramFactory.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Blit.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Commands.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ContextImpl.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Convert.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Device.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_DisplayWindow.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Drawer.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ProgramFactory.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Readback.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Resources.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ShaderCompiler.h" />
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_StateCache.h" />
     <ClInclude Include="..\..\src\Graphics\Parameter.h" />
     <ClInclude Include="..\..\src\Graphics\Parameters.h" />
     <ClInclude Include="..\..\src\Graphics\PixelBuffer.h" />
@@ -588,6 +637,9 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
   <ItemGroup>
     <ProjectReference Include="libGLideNHQ.vcxproj">
       <Project>{da965bcf-2219-47af-ace7-eaf76d5d4756}</Project>
+    </ProjectReference>
+    <ProjectReference Include="vulkan-thirdparty.vcxproj">
+      <Project>{5c0e3b7a-6f1d-4b5e-9c43-2d7a8e61f0b4}</Project>
     </ProjectReference>
     <ProjectReference Include="osal.vcxproj">
       <Project>{7bf6f100-31db-44ae-a2a5-5ddeed9a909c}</Project>

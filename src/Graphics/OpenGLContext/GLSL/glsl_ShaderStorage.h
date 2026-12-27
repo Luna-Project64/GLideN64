@@ -1,16 +1,14 @@
 #pragma once
 #include <Graphics/OpenGLContext/opengl_GLInfo.h>
 
-namespace opengl {
-	class CachedUseProgram;
-}
-
 namespace glsl {
+
+	class ProgramFactory;
 
 	class ShaderStorage
 	{
 	public:
-		ShaderStorage(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram);
+		ShaderStorage(const opengl::GLInfo & _glinfo, ProgramFactory & _programFactory);
 
 		bool saveShadersStorage(const graphics::Combiners & _combiners) const;
 
@@ -23,7 +21,7 @@ namespace glsl {
 		const u32 m_formatVersion = 0x29U;
 		const u32 m_keysFormatVersion = 0x04;
 		const opengl::GLInfo & m_glinfo;
-		opengl::CachedUseProgram * m_useProgram;
+		ProgramFactory & m_programFactory;
 	};
 
 }

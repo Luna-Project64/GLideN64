@@ -4,6 +4,10 @@
 #define D3D11_CONTEXT
 #include "D3D11Context/d3d11_ContextImpl.h"
 #endif
+#if defined(OS_WINDOWS) && !defined(MUPENPLUSAPI)
+#define VULKAN_CONTEXT
+#include "VulkanContext/vulkan_ContextImpl.h"
+#endif
 #include <Config.h>
 
 using namespace graphics;
@@ -33,6 +37,11 @@ void Context::init()
 #ifdef D3D11_CONTEXT
 	if (config.angle.renderer == Config::arDirectX11Native)
 		m_impl.reset(new d3d11::ContextImpl);
+	else
+#endif
+#ifdef VULKAN_CONTEXT
+	if (config.angle.renderer == Config::arVulkanNative)
+		m_impl.reset(new vulkan::ContextImpl);
 	else
 #endif
 		m_impl.reset(new opengl::ContextImpl);

@@ -2,12 +2,8 @@
 #include <memory>
 #include <vector>
 #include <Graphics/CombinerProgram.h>
-#include <Graphics/ObjectHandle.h>
 #include "glsl_CombinerInputs.h"
-
-namespace opengl {
-	class CachedUseProgram;
-}
+#include "glsl_Program.h"
 
 namespace glsl {
 
@@ -23,12 +19,9 @@ namespace glsl {
 	{
 	public:
 		CombinerProgramImpl(const CombinerKey & _key,
-			GLuint _program,
-			opengl::CachedUseProgram * _useProgram,
+			std::unique_ptr<Program> && _program,
 			const CombinerInputs & _inputs,
-			std::string _programCode,
 			UniformGroups && _uniforms);
-		~CombinerProgramImpl();
 
 		void activate() override;
 		void update(bool _force) override;
@@ -45,14 +38,9 @@ namespace glsl {
 	private:
 		bool m_bNeedUpdate;
 		CombinerKey m_key;
-		graphics::ObjectHandle m_program;
-		opengl::CachedUseProgram * m_useProgram;
+		std::unique_ptr<Program> m_program;
 		CombinerInputs m_inputs;
 		UniformGroups m_uniforms;
-
-#if 0
-		std::string m_programCode;
-#endif
 	};
 
 }

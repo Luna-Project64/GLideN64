@@ -367,22 +367,24 @@ EXSTYLE WS_EX_LEFTSCROLLBAR
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "DirectX 11 [stable, slow]",IDC_RADIO_DIRECT3D,"Button",BS_AUTORADIOBUTTON | WS_GROUP,12,22,177,10
-    GROUPBOX        "Renderer",IDC_RENDERER,5,6,236,72
+    GROUPBOX        "Renderer",IDC_RENDERER,5,6,236,85
     CONTROL         "Vulkan [faster, no direct composition]",IDC_RADIO_VULKAN,
                     "Button",BS_AUTORADIOBUTTON,12,35,135,10
     CONTROL         "Direct Composition [DirectX only]",IDC_CHECK_DIRECT_COMPOSITION,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,151,121,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,164,121,10
     CONTROL         "OpenGL [original, machine specific, might require emu restart]",IDC_RADIO_OPENGL,
                     "Button",BS_AUTORADIOBUTTON,12,48,213,10
     CONTROL         "DirectX 11 native [experimental, no ANGLE]",IDC_RADIO_DIRECT3D_NATIVE,
                     "Button",BS_AUTORADIOBUTTON,12,61,213,10
-    LTEXT           "Shadow Delimiter",IDC_STATIC_SHADOW_DELIM,12,168,56,8
-    EDITTEXT        IDC_EDIT_SHADOW_DELIMITER,72,165,40,14,ES_AUTOHSCROLL | ES_NUMBER
-    GROUPBOX        "Depth Fragment Write",IDC_DEPTH_WRITE,6,84,236,59
+    CONTROL         "Vulkan native [experimental, no ANGLE]",IDC_RADIO_VULKAN_NATIVE,
+                    "Button",BS_AUTORADIOBUTTON,12,74,213,10
+    LTEXT           "Shadow Delimiter",IDC_STATIC_SHADOW_DELIM,12,181,56,8
+    EDITTEXT        IDC_EDIT_SHADOW_DELIMITER,72,178,40,14,ES_AUTOHSCROLL | ES_NUMBER
+    GROUPBOX        "Depth Fragment Write",IDC_DEPTH_WRITE,6,97,236,59
     CONTROL         "Adaptive (enabled for modern hacks only)",IDC_RADIO_DEPTH_WRITE_ADAPTIVE,
-                    "Button",BS_AUTORADIOBUTTON | WS_GROUP,11,98,150,10
-    CONTROL         "Enabled",IDC_RADIO_DEPTH_WRITE_ENABLED,"Button",BS_AUTORADIOBUTTON,11,111,41,10
-    CONTROL         "Disabled",IDC_RADIO_DEPTH_WRITE_DISABLED,"Button",BS_AUTORADIOBUTTON,11,124,43,10
+                    "Button",BS_AUTORADIOBUTTON | WS_GROUP,11,111,150,10
+    CONTROL         "Enabled",IDC_RADIO_DEPTH_WRITE_ENABLED,"Button",BS_AUTORADIOBUTTON,11,124,41,10
+    CONTROL         "Disabled",IDC_RADIO_DEPTH_WRITE_DISABLED,"Button",BS_AUTORADIOBUTTON,11,137,43,10
 END
 
 

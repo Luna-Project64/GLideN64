@@ -16,6 +16,8 @@
 #ifndef DOWS
 #include <Graphics/D3D11Context/d3d11_DisplayWindow.h>
 #endif
+#include <Graphics/VulkanContext/vulkan_DisplayWindow.h>
+#include <Log.h>
 #include "windows_DisplayWindow.h"
 
 bool DisplayWindow::m_bToggleFullscreen = false;
@@ -87,6 +89,11 @@ void DisplayWindow::reset()
 {
 	// Keep the window, if it was made for the current renderer.
 	DisplayWindow* cur = TheWindow.get();
+	if (config.angle.renderer == Config::arVulkanNative && !DisplayWindowVulkan::isAvailable())
+	{
+		LOG(LOG_WARNING, "Vulkan is not available, OpenGL is used instead\n");
+		config.angle.renderer = Config::arOpenGL;
+	}
 	switch (config.angle.renderer)
 	{
 	case Config::arOpenGL:
@@ -94,6 +101,12 @@ void DisplayWindow::reset()
 			return;
 		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowWGL>();
+		break;
+	case Config::arVulkanNative:
+		if (dynamic_cast<DisplayWindowVulkan*>(cur))
+			return;
+		TheWindow.reset();
+		TheWindow = std::make_unique<DisplayWindowVulkan>();
 		break;
 #ifndef DOWS
 	case Config::arDirectX11Native:

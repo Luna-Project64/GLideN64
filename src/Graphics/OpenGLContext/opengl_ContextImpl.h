@@ -14,6 +14,8 @@ namespace glsl {
 
 namespace opengl {
 
+	class ProgramFactory;
+
 	class ContextImpl : public graphics::ContextImpl
 	{
 	public:
@@ -165,6 +167,7 @@ namespace opengl {
 
 		std::unique_ptr<GraphicsDrawer> m_graphicsDrawer;
 
+		std::unique_ptr<ProgramFactory> m_programFactory;
 		std::unique_ptr<glsl::CombinerProgramBuilder> m_combinerProgramBuilder;
 		std::unique_ptr<glsl::SpecialShadersFactory> m_specialShadersFactory;
 		GLInfo m_glInfo;

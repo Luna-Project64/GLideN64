@@ -13,6 +13,7 @@
 #endif
 #include "opengl_ColorBufferReaderWithReadPixels.h"
 #include "opengl_Utils.h"
+#include "opengl_ProgramFactory.h"
 #include "GLSL/glsl_CombinerProgramBuilder.h"
 #include "GLSL/glsl_SpecialShadersFactory.h"
 #include "GLSL/glsl_ShaderStorage.h"
@@ -92,6 +93,7 @@ void ContextImpl::destroy()
 	m_addFramebufferRenderTarget.reset();
 	m_graphicsDrawer.reset();
 	m_combinerProgramBuilder.reset();
+	m_programFactory.reset();
 
 	m_cachedFunctions.reset();
 }
@@ -382,9 +384,10 @@ void ContextImpl::resetCombinerProgramBuilder()
 {
 	if (!isCombinerProgramBuilderObsolete())
 		return;
-	m_combinerProgramBuilder.reset(new glsl::CombinerProgramBuilder(m_glInfo, m_cachedFunctions->getCachedUseProgram()));
+	m_programFactory.reset(new ProgramFactory(m_glInfo, m_cachedFunctions->getCachedUseProgram()));
+	m_combinerProgramBuilder.reset(new glsl::CombinerProgramBuilder(m_glInfo, *m_programFactory));
 	m_specialShadersFactory.reset(new glsl::SpecialShadersFactory(m_glInfo,
-		m_cachedFunctions->getCachedUseProgram(),
+		*m_programFactory,
 		m_combinerProgramBuilder->getVertexShaderHeader(),
 		m_combinerProgramBuilder->getFragmentShaderHeader(),
 		m_combinerProgramBuilder->getFragmentShaderEnd()));
@@ -397,13 +400,13 @@ graphics::CombinerProgram * ContextImpl::createCombinerProgram(Combiner & _color
 
 bool ContextImpl::saveShadersStorage(const graphics::Combiners & _combiners)
 {
-	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+	glsl::ShaderStorage storage(m_glInfo, *m_programFactory);
 	return storage.saveShadersStorage(_combiners);
 }
 
 bool ContextImpl::loadShadersStorage(graphics::Combiners & _combiners)
 {
-	glsl::ShaderStorage storage(m_glInfo, m_cachedFunctions->getCachedUseProgram());
+	glsl::ShaderStorage storage(m_glInfo, *m_programFactory);
 	return storage.loadShadersStorage(_combiners);
 }
 

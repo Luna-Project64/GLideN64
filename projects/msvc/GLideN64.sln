@@ -5,6 +5,7 @@ VisualStudioVersion = 17.0.31919.166
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GLideN64", "GLideN64.vcxproj", "{37D31D7F-C4E7-45B0-AEF6-D6824A243CF7}"
 	ProjectSection(ProjectDependencies) = postProject
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4} = {5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}
 		{7BF6F100-31DB-44AE-A2A5-5DDEED9A909C} = {7BF6F100-31DB-44AE-A2A5-5DDEED9A909C}
 		{9E05B70F-A294-44A9-A151-B2CC95AA884E} = {9E05B70F-A294-44A9-A151-B2CC95AA884E}
 		{DA965BCF-2219-47AF-ACE7-EAF76D5D4756} = {DA965BCF-2219-47AF-ACE7-EAF76D5D4756}
@@ -15,6 +16,8 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "osal", "osal.vcxproj", "{7BF6F100-31DB-44AE-A2A5-5DDEED9A909C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GLideNUI-wtl", "GLideNUI-wtl.vcxproj", "{9E05B70F-A294-44A9-A151-B2CC95AA884E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "vulkan-thirdparty", "vulkan-thirdparty.vcxproj", "{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -92,6 +95,22 @@ Global
 		{9E05B70F-A294-44A9-A151-B2CC95AA884E}.Release|Win32.Build.0 = Release|Win32
 		{9E05B70F-A294-44A9-A151-B2CC95AA884E}.Release|x64.ActiveCfg = Release|x64
 		{9E05B70F-A294-44A9-A151-B2CC95AA884E}.Release|x64.Build.0 = Release|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug_mupenplus|Win32.ActiveCfg = Debug|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug_mupenplus|Win32.Build.0 = Debug|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug_mupenplus|x64.ActiveCfg = Debug|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug_mupenplus|x64.Build.0 = Debug|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug|Win32.ActiveCfg = Debug|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug|Win32.Build.0 = Debug|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug|x64.ActiveCfg = Debug|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Debug|x64.Build.0 = Debug|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release_mupenplus|Win32.ActiveCfg = Release|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release_mupenplus|Win32.Build.0 = Release|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release_mupenplus|x64.ActiveCfg = Release|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release_mupenplus|x64.Build.0 = Release|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release|Win32.ActiveCfg = Release|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release|Win32.Build.0 = Release|Win32
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release|x64.ActiveCfg = Release|x64
+		{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

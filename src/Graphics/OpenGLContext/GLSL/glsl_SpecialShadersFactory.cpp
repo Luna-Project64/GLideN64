@@ -9,11 +9,11 @@
 #include <Graphics/Parameters.h>
 #include <Graphics/ObjectHandle.h>
 #include <Graphics/ShaderProgram.h>
-#include <Graphics/OpenGLContext/opengl_CachedFunctions.h>
+#include <Graphics/Context.h>
 #include "glsl_SpecialShadersFactory.h"
 #include "glsl_ShaderPart.h"
 #include "glsl_FXAA.h"
-#include "glsl_Utils.h"
+#include "glsl_Program.h"
 
 // TODO: This is a hack but this is the easiest way to pass proper VIOrigin...
 uint32_t FXAA_ViOrigin;
@@ -473,17 +473,22 @@ namespace glsl {
 
 	/*---------------SpecialShader-------------*/
 
+	static
+	std::unique_ptr<Program> createRectProgram(ProgramFactory & _programFactory, const std::string & _strVertex, const std::string & _strFragment)
+	{
+		const std::unique_ptr<VertexShader> vertexShader = _programFactory.createVertexShader(_strVertex);
+		return _programFactory.createProgram(*vertexShader, _strFragment, { true, true, false });
+	}
+
 	template<class VertexBody, class FragmentBody, class Base = graphics::ShaderProgram>
 	class SpecialShader : public Base
 	{
 	public:
 		SpecialShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd = nullptr)
-			: m_program(0)
-			, m_useProgram(_useProgram)
 		{
 			VertexBody vertexBody(_glinfo);
 			FragmentBody fragmentBody(_glinfo);
@@ -498,24 +503,16 @@ namespace glsl {
 			if (_fragmentEnd != nullptr)
 				_fragmentEnd->write(ssFragmentShader);
 
-			m_program =
-				graphics::ObjectHandle(Utils::createRectShaderProgram(ssVertexShader.str().data(), ssFragmentShader.str().data()));
-		}
-
-		~SpecialShader()
-		{
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
-			glDeleteProgram(GLuint(m_program));
+			m_program = createRectProgram(_programFactory, ssVertexShader.str(), ssFragmentShader.str());
 		}
 
 		void activate() override {
-			m_useProgram->useProgram(m_program);
+			m_program->use();
 			gDP.changed |= CHANGED_COMBINE;
 		}
 
 	protected:
-		graphics::ObjectHandle m_program;
-		opengl::CachedUseProgram * m_useProgram;
+		std::unique_ptr<Program> m_program;
 	};
 
 	/*---------------ShadowMapShader-------------*/
@@ -526,30 +523,30 @@ namespace glsl {
 	{
 	public:
 		ShadowMapShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader)
-			: ShadowMapShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader)
+			: ShadowMapShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader)
 			, m_locFog(-1)
 			, m_locZlut(-1)
 			, m_locTlut(-1)
 			, m_locDepthImage(-1)
 		{
-			m_useProgram->useProgram(m_program);
-			m_locFog = glGetUniformLocation(GLuint(m_program), "uFogColor");
-			m_locZlut = glGetUniformLocation(GLuint(m_program), "uZlutImage");
-			m_locTlut = glGetUniformLocation(GLuint(m_program), "uTlutImage");
-			m_locDepthImage = glGetUniformLocation(GLuint(m_program), "uDepthImage");
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			m_locFog = m_program->locateUniform("uFogColor");
+			m_locZlut = m_program->locateUniform("uZlutImage");
+			m_locTlut = m_program->locateUniform("uTlutImage");
+			m_locDepthImage = m_program->locateUniform("uDepthImage");
+			m_program->unuse();
 		}
 
 		void activate() override {
 			ShadowMapShaderBase::activate();
-			glUniform4fv(m_locFog, 1, &gDP.fogColor.r);
-			glUniform1i(m_locZlut, int(graphics::textureIndices::ZLUTTex));
-			glUniform1i(m_locTlut, int(graphics::textureIndices::PaletteTex));
-			glUniform1i(m_locDepthImage, 0);
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+			m_program->setUniform(m_locFog, &gDP.fogColor.r, 4);
+			m_program->setUniform(m_locZlut, int(graphics::textureIndices::ZLUTTex));
+			m_program->setUniform(m_locTlut, int(graphics::textureIndices::PaletteTex));
+			m_program->setUniform(m_locDepthImage, 0);
+			gfxContext.setBlending(graphics::blend::SRC_ALPHA, graphics::blend::ONE_MINUS_SRC_ALPHA);
 			g_paletteTexture.update();
 		}
 
@@ -568,15 +565,15 @@ namespace glsl {
 	{
 	public:
 		FXAAShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd)
-			: FXAAShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader, _fragmentEnd)
+			: FXAAShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader, _fragmentEnd)
 		{
-			m_useProgram->useProgram(m_program);
-			m_textureSizeLoc = glGetUniformLocation(GLuint(m_program), "uTextureSize");
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			m_textureSizeLoc = m_program->locateUniform("uTextureSize");
+			m_program->unuse();
 		}
 
 		void activate() override {
@@ -586,7 +583,8 @@ namespace glsl {
 				(m_width != pBuffer->m_pTexture->realWidth || m_height != pBuffer->m_pTexture->realHeight)) {
 				m_width = pBuffer->m_pTexture->realWidth;
 				m_height = pBuffer->m_pTexture->realHeight;
-				glUniform2f(m_textureSizeLoc, GLfloat(m_width), GLfloat(m_height));
+				const f32 size[2] = { f32(m_width), f32(m_height) };
+				m_program->setUniform(m_textureSizeLoc, size, 2);
 			}
 		}
 
@@ -602,12 +600,10 @@ namespace glsl {
 	{
 	public:
 		TexrectDrawerShaderDraw(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader)
-			: m_program(0)
-			, m_useProgram(_useProgram)
-			, m_depth(0)
+			: m_depth(0)
 		{
 			VertexShaderTexturedRect vertexBody(_glinfo);
 			std::stringstream ssVertexShader;
@@ -631,33 +627,26 @@ namespace glsl {
 			TexrectDrawerFragmentDraw fragmentMain(_glinfo);
 			fragmentMain.write(ssFragmentShader);
 
-			m_program =
-				graphics::ObjectHandle(Utils::createRectShaderProgram(ssVertexShader.str().data(), ssFragmentShader.str().data()));
+			m_program = createRectProgram(_programFactory, ssVertexShader.str(), ssFragmentShader.str());
 
-			m_useProgram->useProgram(m_program);
-			GLint loc = glGetUniformLocation(GLuint(m_program), "uTex0");
+			m_program->use();
+			int loc = m_program->locateUniform("uTex0");
 			assert(loc >= 0);
-			glUniform1i(loc, 0);
-			m_textureSizeLoc = glGetUniformLocation(GLuint(m_program), "uTextureSize");
-			m_enableAlphaTestLoc = glGetUniformLocation(GLuint(m_program), "uEnableAlphaTest");
-			m_primDepthLoc = glGetUniformLocation(GLuint(m_program), "uPrimDepth");
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
-		}
-
-		~TexrectDrawerShaderDraw()
-		{
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
-			glDeleteProgram(GLuint(m_program));
+			m_program->setUniform(loc, 0);
+			m_textureSizeLoc = m_program->locateUniform("uTextureSize");
+			m_enableAlphaTestLoc = m_program->locateUniform("uEnableAlphaTest");
+			m_primDepthLoc = m_program->locateUniform("uPrimDepth");
+			m_program->unuse();
 		}
 
 		void activate() override
 		{
-			m_useProgram->useProgram(m_program);
+			m_program->use();
 			if (m_primDepthLoc >= 0) {
-				const GLfloat depth = gDP.otherMode.depthSource == G_ZS_PRIM ? gDP.primDepth.z : 0.0f;
+				const f32 depth = gDP.otherMode.depthSource == G_ZS_PRIM ? gDP.primDepth.z : 0.0f;
 				if (depth != m_depth) {
 					m_depth = depth;
-					glUniform1f(m_primDepthLoc, m_depth);
+					m_program->setUniform(m_primDepthLoc, m_depth);
 				}
 			}
 			gDP.changed |= CHANGED_COMBINE;
@@ -667,25 +656,25 @@ namespace glsl {
 		{
 			if (m_textureSizeLoc < 0)
 				return;
-			m_useProgram->useProgram(m_program);
-			glUniform2f(m_textureSizeLoc, (GLfloat)_width, (GLfloat)_height);
+			m_program->use();
+			const f32 size[2] = { f32(_width), f32(_height) };
+			m_program->setUniform(m_textureSizeLoc, size, 2);
 			gDP.changed |= CHANGED_COMBINE;
 		}
 
 		void setEnableAlphaTest(int _enable) override
 		{
-			m_useProgram->useProgram(m_program);
-			glUniform1i(m_enableAlphaTestLoc, _enable);
+			m_program->use();
+			m_program->setUniform(m_enableAlphaTestLoc, _enable);
 			gDP.changed |= CHANGED_COMBINE;
 		}
 
 	protected:
-		graphics::ObjectHandle m_program;
-		opengl::CachedUseProgram * m_useProgram;
-		GLint m_enableAlphaTestLoc;
-		GLint m_textureSizeLoc;
-		GLint m_primDepthLoc;
-		GLfloat m_depth;
+		std::unique_ptr<Program> m_program;
+		int m_enableAlphaTestLoc;
+		int m_textureSizeLoc;
+		int m_primDepthLoc;
+		f32 m_depth;
 	};
 
 	typedef SpecialShader<VertexShaderTexturedRect, TexrectDrawerFragmentClear> TexrectDrawerShaderClear;
@@ -698,16 +687,16 @@ namespace glsl {
 	{
 	public:
 		TexrectCopyShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd)
-			: TexrectCopyShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader, _fragmentEnd)
+			: TexrectCopyShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader, _fragmentEnd)
 		{
-			m_useProgram->useProgram(m_program);
-			const int texLoc = glGetUniformLocation(GLuint(m_program), "uTex0");
-			glUniform1i(texLoc, 0);
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			const int texLoc = m_program->locateUniform("uTex0");
+			m_program->setUniform(texLoc, 0);
+			m_program->unuse();
 		}
 	};
 
@@ -719,20 +708,20 @@ namespace glsl {
 	{
 	public:
 		GammaCorrectionShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd)
-			: GammaCorrectionShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader, _fragmentEnd)
+			: GammaCorrectionShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader, _fragmentEnd)
 		{
-			m_useProgram->useProgram(m_program);
-			const int texLoc = glGetUniformLocation(GLuint(m_program), "uTex0");
-			glUniform1i(texLoc, 0);
-			const int levelLoc = glGetUniformLocation(GLuint(m_program), "uGammaCorrectionLevel");
+			m_program->use();
+			const int texLoc = m_program->locateUniform("uTex0");
+			m_program->setUniform(texLoc, 0);
+			const int levelLoc = m_program->locateUniform("uGammaCorrectionLevel");
 			assert(levelLoc >= 0);
 			const f32 gammaLevel = (config.gammaCorrection.force != 0) ? config.gammaCorrection.level : 2.0f;
-			glUniform1f(levelLoc, gammaLevel);
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->setUniform(levelLoc, gammaLevel);
+			m_program->unuse();
 		}
 	};
 
@@ -742,16 +731,16 @@ namespace glsl {
 	{
 	public:
 		OrientationCorrectionShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd)
-			: OrientationCorrectionShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader, _fragmentEnd)
+			: OrientationCorrectionShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader, _fragmentEnd)
 		{
-			m_useProgram->useProgram(m_program);
-			const int texLoc = glGetUniformLocation(GLuint(m_program), "uTex0");
-			glUniform1i(texLoc, 0);
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			const int texLoc = m_program->locateUniform("uTex0");
+			m_program->setUniform(texLoc, 0);
+			m_program->unuse();
 		}
 	};
 
@@ -763,24 +752,24 @@ namespace glsl {
 	{
 	public:
 		TextDrawerShader(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd)
-			: TextDrawerShaderBase(_glinfo, _useProgram, _vertexHeader, _fragmentHeader, _fragmentEnd)
+			: TextDrawerShaderBase(_glinfo, _programFactory, _vertexHeader, _fragmentHeader, _fragmentEnd)
 		{
-			m_useProgram->useProgram(m_program);
-			const int texLoc = glGetUniformLocation(GLuint(m_program), "uTex0");
-			glUniform1i(texLoc, 0);
-			m_colorLoc = glGetUniformLocation(GLuint(m_program), "uColor");
-			glUniform4fv(m_colorLoc, 1, config.font.colorf);
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			const int texLoc = m_program->locateUniform("uTex0");
+			m_program->setUniform(texLoc, 0);
+			m_colorLoc = m_program->locateUniform("uColor");
+			m_program->setUniform(m_colorLoc, config.font.colorf, 4);
+			m_program->unuse();
 		}
 
 		void setTextColor(float * _color) override {
-			m_useProgram->useProgram(m_program);
-			glUniform4fv(m_colorLoc, 1, _color);
-			m_useProgram->useProgram(graphics::ObjectHandle::null);
+			m_program->use();
+			m_program->setUniform(m_colorLoc, _color, 4);
+			m_program->unuse();
 		}
 
 	private:
@@ -790,7 +779,7 @@ namespace glsl {
 	/*---------------SpecialShadersFactory-------------*/
 
 	SpecialShadersFactory::SpecialShadersFactory(const opengl::GLInfo & _glinfo,
-												opengl::CachedUseProgram * _useProgram,
+												ProgramFactory & _programFactory,
 												const ShaderPart * _vertexHeader,
 												const ShaderPart * _fragmentHeader,
 												const ShaderPart * _fragmentEnd)
@@ -798,7 +787,7 @@ namespace glsl {
 		, m_vertexHeader(_vertexHeader)
 		, m_fragmentHeader(_fragmentHeader)
 		, m_fragmentEnd(_fragmentEnd)
-		, m_useProgram(_useProgram)
+		, m_programFactory(_programFactory)
 	{
 	}
 
@@ -807,42 +796,42 @@ namespace glsl {
 		if (m_glinfo.isGLES2)
 			return nullptr;
 
-		return new ShadowMapShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader);
+		return new ShadowMapShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader);
 	}
 
 	graphics::TexrectDrawerShaderProgram * SpecialShadersFactory::createTexrectDrawerDrawShader() const
 	{
-		return new TexrectDrawerShaderDraw(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader);
+		return new TexrectDrawerShaderDraw(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader);
 	}
 
 	graphics::ShaderProgram * SpecialShadersFactory::createTexrectDrawerClearShader() const
 	{
-		return new TexrectDrawerShaderClear(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader);
+		return new TexrectDrawerShaderClear(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader);
 	}
 
 	graphics::ShaderProgram * SpecialShadersFactory::createTexrectCopyShader() const
 	{
-		return new TexrectCopyShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
+		return new TexrectCopyShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
 	}
 
 	graphics::ShaderProgram * SpecialShadersFactory::createGammaCorrectionShader() const
 	{
-		return new GammaCorrectionShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
+		return new GammaCorrectionShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
 	}
 
 	graphics::ShaderProgram * SpecialShadersFactory::createOrientationCorrectionShader() const
 	{
-		return new OrientationCorrectionShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
+		return new OrientationCorrectionShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
 	}
 
 	graphics::ShaderProgram * SpecialShadersFactory::createFXAAShader() const
 	{
-		return new FXAAShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
+		return new FXAAShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
 	}
 
 	graphics::TextDrawerShaderProgram * SpecialShadersFactory::createTextDrawerShader() const
 	{
-		return new TextDrawerShader(m_glinfo, m_useProgram, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
+		return new TextDrawerShader(m_glinfo, m_programFactory, m_vertexHeader, m_fragmentHeader, m_fragmentEnd);
 	}
 
 }

@@ -5,19 +5,16 @@ namespace graphics {
 	class ShaderProgram;
 }
 
-namespace opengl {
-	class CachedUseProgram;
-}
-
 namespace glsl {
 
 	class ShaderPart;
+	class ProgramFactory;
 
 	class SpecialShadersFactory
 	{
 	public:
 		SpecialShadersFactory(const opengl::GLInfo & _glinfo,
-			opengl::CachedUseProgram * _useProgram,
+			ProgramFactory & _programFactory,
 			const ShaderPart * _vertexHeader,
 			const ShaderPart * _fragmentHeader,
 			const ShaderPart * _fragmentEnd);
@@ -43,7 +40,7 @@ namespace glsl {
 		const ShaderPart * m_vertexHeader;
 		const ShaderPart * m_fragmentHeader;
 		const ShaderPart * m_fragmentEnd;
-		opengl::CachedUseProgram * m_useProgram;
+		ProgramFactory & m_programFactory;
 	};
 
 }

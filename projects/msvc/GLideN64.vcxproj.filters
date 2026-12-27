@@ -48,8 +48,14 @@
     <Filter Include="Source Files\Graphics">
       <UniqueIdentifier>{abdc978d-26cb-4c32-9b72-4c92b05f9e24}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Graphics\Vulkan">
+      <UniqueIdentifier>{6d3f1a52-0b7e-4c0b-8f3f-5a1c0e9d7b21}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Graphics\D3D11">
       <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Graphics\Vulkan">
+      <UniqueIdentifier>{c1b7a9e4-3f52-4d6a-a0c8-7e2f4b8d6135}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\Graphics\D3D11">
       <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a2}</UniqueIdentifier>
@@ -80,6 +86,39 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Blit.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Commands.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ContextImpl.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Device.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_DisplayWindow.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Drawer.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ProgramFactory.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Readback.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_Resources.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_ShaderCompiler.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\vulkan_StateCache.cpp">
+      <Filter>Source Files\Graphics\Vulkan</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.cpp">
       <Filter>Source Files\Graphics\D3D11</Filter>
     </ClCompile>
@@ -454,6 +493,42 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Blit.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Commands.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ContextImpl.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Convert.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Device.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_DisplayWindow.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Drawer.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ProgramFactory.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Readback.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_Resources.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_ShaderCompiler.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\VulkanContext\vulkan_StateCache.h">
+      <Filter>Header Files\Graphics\Vulkan</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Blit.h">
       <Filter>Header Files\Graphics\D3D11</Filter>
     </ClInclude>

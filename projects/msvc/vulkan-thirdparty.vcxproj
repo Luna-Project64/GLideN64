@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{5C0E3B7A-6F1D-4B5E-9C43-2D7A8E61F0B4}</ProjectGuid>
+    <RootNamespace>vulkan-thirdparty</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>ClangCL</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)bin\$(Platform)\$(Configuration)\lib\</OutDir>
+    <IntDir>$(SolutionDir)build\$(Platform)\$(Configuration)\$(ProjectName)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <AdditionalIncludeDirectories>../../src/Graphics/VulkanContext/glslang;../../src/Graphics/VulkanContext/glslang-generated;../../src/Graphics/VulkanContext/spirv-cross;../../src/Graphics/VulkanContext/granite/vulkan;../../src/Graphics/VulkanContext/granite/volk;../../src/Graphics/VulkanContext/granite/util;../../src/Graphics/VulkanContext/granite/vulkan-headers/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;GRANITE_VULKAN_SPIRV_CROSS;VK_USE_PLATFORM_WIN32_KHR;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <AdditionalOptions>-msse4.2 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <CallingConvention Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">VectorCall</CallingConvention>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <CallingConvention Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">VectorCall</CallingConvention>
+      <OmitFramePointers Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</OmitFramePointers>
+      <CallingConvention Condition="'$(Configuration)|$(Platform)'=='Release|x64'">VectorCall</CallingConvention>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\GenericCodeGen\CodeGen.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\GenericCodeGen\Link.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\attribute.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\Constant.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\glslang_tab.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\InfoSink.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\Initialize.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\Intermediate.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\intermOut.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\IntermTraverse.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\iomapper.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\limits.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\linkValidate.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\parseConst.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\ParseContextBase.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\ParseHelper.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\PoolAlloc.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\propagateNoContraction.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\reflection.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\RemoveTree.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\Scan.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\ShaderLang.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\SpirvIntrinsics.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\SymbolTable.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\Versions.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\preprocessor\Pp.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\preprocessor\PpAtom.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\preprocessor\PpContext.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\preprocessor\PpScanner.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\MachineIndependent\preprocessor\PpTokens.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\OSDependent\Windows\ossource.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\glslang\ResourceLimits\ResourceLimits.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\disassemble.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\doc.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\GlslangToSpv.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\InReadableOrder.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\Logger.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\SpvBuilder.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\SpvPostProcess.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\glslang\SPIRV\SpvTools.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\spirv-cross\spirv_cfg.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\spirv-cross\spirv_cross.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\spirv-cross\spirv_cross_parsed_ir.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\spirv-cross\spirv_parser.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\buffer.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\buffer_pool.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\command_buffer.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\command_pool.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\context.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\cookie.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\descriptor_set.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\device.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\event_manager.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\fence.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\fence_manager.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\image.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\indirect_layout.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\memory_allocator.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\pipeline_event.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\query_pool.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\render_pass.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\sampler.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\semaphore.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\semaphore_manager.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\shader.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\wsi.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\vulkan\texture\texture_format.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\aligned_alloc.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\arena_allocator.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\environment.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\logging.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\thread_id.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\thread_name.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\timeline_trace_file.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\util\timer.cpp" />
+    <ClCompile Include="..\..\src\Graphics\VulkanContext\granite\volk\volk.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

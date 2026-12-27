@@ -2,6 +2,7 @@
 #include <Log.h>
 #include <Config.h>
 #include "glsl_Utils.h"
+#include "glsl_Program.h"
 #include "glsl_ShaderPart.h"
 #include "glsl_CombinerInputs.h"
 #include "glsl_CombinerProgramImpl.h"
@@ -2644,9 +2645,10 @@ CombinerInputs CombinerProgramBuilder::compileCombiner(const CombinerKey & _key,
 	return inputs;
 }
 
-graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
-																		Combiner & _alpha,
-																		const CombinerKey & _key)
+CombinerInputs CombinerProgramBuilder::buildFragmentShader(Combiner & _color,
+															Combiner & _alpha,
+															const CombinerKey & _key,
+															std::string & _strShader)
 {
 	g_fastPath = _key.fastPath();
 	g_cycleType = _key.getCycleType();
@@ -2772,36 +2774,32 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
 
 	m_shaderN64DepthRender->write(ssShader);
 
-	const std::string strFragmentShader(std::move(ssShader.str()));
+	_strShader = ssShader.str();
+	return combinerInputs;
+}
 
-	/* Create shader program */
+graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combiner & _color,
+																		Combiner & _alpha,
+																		const CombinerKey & _key)
+{
+	std::string strFragmentShader;
+	const CombinerInputs combinerInputs(buildFragmentShader(_color, _alpha, _key, strFragmentShader));
 
-	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-	const GLchar * strShaderData = strFragmentShader.data();
-	glShaderSource(fragmentShader, 1, &strShaderData, nullptr);
-	glCompileShader(fragmentShader);
-	if (!Utils::checkShaderCompileStatus(fragmentShader))
-	Utils::logErrorShader(GL_FRAGMENT_SHADER, strFragmentShader);
-
-	GLuint program = glCreateProgram();
-	Utils::locateAttributes(program, bIsRect, bUseTextures);
+	const bool bIsRect = _key.isRectKey();
+	const bool bUseTextures = combinerInputs.usesTexture();
+	const VertexShader * vertexShader = nullptr;
 	if (bIsRect)
-		glAttachShader(program, bUseTextures ? m_vertexShaderTexturedRect : m_vertexShaderRect);
+		vertexShader = bUseTextures ? m_vertexShaderTexturedRect.get() : m_vertexShaderRect.get();
 	else
-		glAttachShader(program, bUseTextures ? m_vertexShaderTexturedTriangle : m_vertexShaderTriangle);
-	glAttachShader(program, fragmentShader);
-	if (CombinerInfo::get().isShaderCacheSupported()) {
-		if (IS_GL_FUNCTION_VALID(glProgramParameteri))
-			glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
-	}
-	glLinkProgram(program);
-	assert(Utils::checkProgramLinkStatus(program));
-	glDeleteShader(fragmentShader);
+		vertexShader = bUseTextures ? m_vertexShaderTexturedTriangle.get() : m_vertexShaderTriangle.get();
+
+	std::unique_ptr<Program> program = m_programFactory.createProgram(*vertexShader, strFragmentShader,
+		{ bIsRect, bUseTextures, true });
 
 	UniformGroups uniforms;
-	m_uniformFactory->buildUniforms(program, combinerInputs, _key, uniforms);
+	m_uniformFactory->buildUniforms(*program, combinerInputs, _key, uniforms);
 
-	return new CombinerProgramImpl(_key, program, m_useProgram, combinerInputs, std::move(strFragmentShader), std::move(uniforms));
+	return new CombinerProgramImpl(_key, std::move(program), combinerInputs, std::move(uniforms));
 }
 
 const ShaderPart * CombinerProgramBuilder::getVertexShaderHeader() const
@@ -2820,24 +2818,16 @@ const ShaderPart * CombinerProgramBuilder::getFragmentShaderEnd() const
 }
 
 static
-GLuint _createVertexShader(ShaderPart * _header, ShaderPart * _body, ShaderPart * _footer)
+std::string _vertexShaderText(const ShaderPart & _header, const ShaderPart & _body, const ShaderPart & _footer)
 {
 	std::stringstream ssShader;
-	_header->write(ssShader);
-	_body->write(ssShader);
-	_footer->write(ssShader);
-	const std::string strShader(std::move(ssShader.str()));
-	const GLchar * strShaderData = strShader.data();
-
-	GLuint shader_object = glCreateShader(GL_VERTEX_SHADER);
-	glShaderSource(shader_object, 1, &strShaderData, nullptr);
-	glCompileShader(shader_object);
-	if (!Utils::checkShaderCompileStatus(shader_object))
-		Utils::logErrorShader(GL_VERTEX_SHADER, strShaderData);
-	return shader_object;
+	_header.write(ssShader);
+	_body.write(ssShader);
+	_footer.write(ssShader);
+	return ssShader.str();
 }
 
-CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram)
+CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, ProgramFactory & _programFactory)
 : m_blender1(new ShaderBlender1)
 , m_blender2(new ShaderBlender2)
 , m_legacyBlender(new ShaderLegacyBlender)
@@ -2885,22 +2875,18 @@ CombinerProgramBuilder::CombinerProgramBuilder(const opengl::GLInfo & _glinfo, o
 , m_shaderReadtexCopyMode(new ShaderReadtexCopyMode(_glinfo))
 , m_shaderN64DepthCompare(new ShaderN64DepthCompare(_glinfo))
 , m_shaderN64DepthRender(new ShaderN64DepthRender(_glinfo))
-, m_useProgram(_useProgram)
+, m_programFactory(_programFactory)
 , m_combinerOptionsBits(graphics::CombinerProgram::getShaderCombinerOptionsBits())
 {
-	m_vertexShaderRect = _createVertexShader(m_vertexHeader.get(), m_vertexRect.get(), m_vertexEnd.get());
-	m_vertexShaderTriangle = _createVertexShader(m_vertexHeader.get(), m_vertexTriangle.get(), m_vertexEnd.get());
-	m_vertexShaderTexturedRect = _createVertexShader(m_vertexHeader.get(), m_vertexTexturedRect.get(), m_vertexEnd.get());
-	m_vertexShaderTexturedTriangle = _createVertexShader(m_vertexHeader.get(), m_vertexTexturedTriangle.get(), m_vertexEnd.get());
+	m_vertexShaderRect = m_programFactory.createVertexShader(_vertexShaderText(*m_vertexHeader, *m_vertexRect, *m_vertexEnd));
+	m_vertexShaderTriangle = m_programFactory.createVertexShader(_vertexShaderText(*m_vertexHeader, *m_vertexTriangle, *m_vertexEnd));
+	m_vertexShaderTexturedRect = m_programFactory.createVertexShader(_vertexShaderText(*m_vertexHeader, *m_vertexTexturedRect, *m_vertexEnd));
+	m_vertexShaderTexturedTriangle = m_programFactory.createVertexShader(_vertexShaderText(*m_vertexHeader, *m_vertexTexturedTriangle, *m_vertexEnd));
 	m_uniformFactory.reset(new CombinerProgramUniformFactory(_glinfo));
 }
 
 CombinerProgramBuilder::~CombinerProgramBuilder()
 {
-	glDeleteShader(m_vertexShaderRect);
-	glDeleteShader(m_vertexShaderTriangle);
-	glDeleteShader(m_vertexShaderTexturedRect);
-	glDeleteShader(m_vertexShaderTexturedTriangle);
 }
 
 bool CombinerProgramBuilder::isObsolete() const

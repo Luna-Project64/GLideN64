@@ -19,7 +19,6 @@
 
 #include <Graphics/CombinerProgram.h>
 #include <Graphics/Context.h>
-#include <Graphics/OpenGLContext/opengl_Utils.h>
 #include <Types.h>
 #include <Log.h>
 #include <RSP.h>
@@ -27,7 +26,7 @@
 #include <Combiner.h>
 #include <DisplayLoadProgress.h>
 #include <osal_files.h>
-#include "glsl_Utils.h"
+#include "glsl_Program.h"
 #include "glsl_ShaderStorage.h"
 #include "glsl_CombinerProgramImpl.h"
 #include "glsl_CombinerProgramUniformFactory.h"
@@ -77,7 +76,7 @@ void removeOutdatedShaderFolders(const char * _cachePath)
 }
 
 static
-std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fileExtension)
+std::string getStorageFileName(const opengl::GLInfo & _glinfo, const glsl::ProgramFactory & _programFactory, const char * _fileExtension)
 {
 	class SetLocale
 	{
@@ -108,14 +107,6 @@ std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fil
 		}
 	}
 
-	std::string strOpenGLType;
-
-	if(_glinfo.isGLESX) {
-		strOpenGLType = "GLES";
-	} else {
-		strOpenGLType = "OpenGL";
-	}
-
 	const unsigned globalKeys =
 		(DepthFragmentWrite) |
 		((config.generalEmulation.enableLOD != 0) << 1) |
@@ -137,7 +128,7 @@ std::string getStorageFileName(const opengl::GLInfo & _glinfo, const char * _fil
 
 
 	const char* prefix = LegacySm64ToolsHacks ? "/OGRE." : "/GLideN64.";
-	path << prefix << std::hex << globalKeys << "." << strOpenGLType << "." << _fileExtension;
+	path << prefix << std::hex << globalKeys << "." << _programFactory.getStorageName() << "." << _fileExtension;
 
 	return path.str();
 }
@@ -151,7 +142,7 @@ line_4..line_Count+3  combiners keys in hex form, one key per line
 */
 bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) const
 {
-	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
+	std::string keysFileName = getStorageFileName(m_glinfo, m_programFactory, "keys");
 
 #if defined(OS_WINDOWS) && !defined(MINGW)
 	std::ofstream keysOut(keysFileName, std::ofstream::trunc);
@@ -185,10 +176,9 @@ bool ShaderStorage::_saveCombinerKeys(const graphics::Combiners & _combiners) co
 Storage format:
 uint32 - format version;
 uint32 - bitset of config options, which may change how shader is created.
-uint32 - len of renderer string
-char * - renderer string
-uint32 - len of GL version string
-char * - GL version string
+version strings of the program factory (for OpenGL: renderer and GL version):
+	uint32 - len of string
+	char * - string
 uint32 - number of shaders
 shaders in binary form
 */
@@ -205,7 +195,7 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
 		// Shaders storage is not supported, but we saved combiners keys.
 		return true;
 
-	std::string shadersFileName = getStorageFileName(m_glinfo, "shaders");
+	std::string shadersFileName = getStorageFileName(m_glinfo, m_programFactory, "shaders");
 
 #if defined(OS_WINDOWS) && !defined(MINGW)
 	std::ofstream shadersOut(shadersFileName, std::ofstream::binary | std::ofstream::trunc);
@@ -222,15 +212,11 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
 	const u32 configOptionsBitSet = graphics::CombinerProgram::getShaderCombinerOptionsBits();
 	shadersOut.write((char*)&configOptionsBitSet, sizeof(configOptionsBitSet));
 
-	const char * strRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
-	u32 len = static_cast<u32>(strlen(strRenderer));
-	shadersOut.write((char*)&len, sizeof(len));
-	shadersOut.write(strRenderer, len);
-
-	const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
-	len = static_cast<u32>(strlen(strGLVersion));
-	shadersOut.write((char*)&len, sizeof(len));
-	shadersOut.write(strGLVersion, len);
+	for (const std::string & version : m_programFactory.getStorageVersions()) {
+		const u32 len = static_cast<u32>(version.size());
+		shadersOut.write((char*)&len, sizeof(len));
+		shadersOut.write(version.data(), len);
+	}
 
 	const size_t szCombiners = _combiners.size();
 
@@ -275,7 +261,7 @@ bool ShaderStorage::saveShadersStorage(const graphics::Combiners & _combiners) c
 static
 CombinerProgramImpl * _readCominerProgramFromStream(std::istream & _is,
 	CombinerProgramUniformFactory & _uniformFactory,
-	opengl::CachedUseProgram * _useProgram)
+	ProgramFactory & _programFactory)
 {
 	CombinerKey cmbKey;
 	cmbKey.read(_is);
@@ -284,28 +270,19 @@ CombinerProgramImpl * _readCominerProgramFromStream(std::istream & _is,
 	_is.read((char*)&inputs, sizeof(inputs));
 	CombinerInputs cmbInputs(inputs);
 
-	GLenum binaryFormat;
-	GLint  binaryLength;
-	_is.read((char*)&binaryFormat, sizeof(binaryFormat));
-	_is.read((char*)&binaryLength, sizeof(binaryLength));
-	std::vector<char> binary(binaryLength);
-	_is.read(binary.data(), binaryLength);
-
-	GLuint program = glCreateProgram();
-	const bool isRect = cmbKey.isRectKey();
-	glsl::Utils::locateAttributes(program, isRect, cmbInputs.usesTexture());
-	glProgramBinary(program, binaryFormat, binary.data(), binaryLength);
-	assert(glsl::Utils::checkProgramLinkStatus(program));
+	std::unique_ptr<Program> program = _programFactory.loadProgram(_is, { cmbKey.isRectKey(), cmbInputs.usesTexture(), true });
+	if (!program)
+		return nullptr;
 
 	UniformGroups uniforms;
-	_uniformFactory.buildUniforms(program, cmbInputs, cmbKey, uniforms);
+	_uniformFactory.buildUniforms(*program, cmbInputs, cmbKey, uniforms);
 
-	return new CombinerProgramImpl(cmbKey, program, _useProgram, cmbInputs, {}, std::move(uniforms));
+	return new CombinerProgramImpl(cmbKey, std::move(program), cmbInputs, std::move(uniforms));
 }
 
 bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
 {
-	std::string keysFileName = getStorageFileName(m_glinfo, "keys");
+	std::string keysFileName = getStorageFileName(m_glinfo, m_programFactory, "keys");
 #if defined(OS_WINDOWS) && !defined(MINGW)
 	std::ifstream fin(keysFileName);
 #else
@@ -345,7 +322,7 @@ bool ShaderStorage::_loadFromCombinerKeys(graphics::Combiners & _combiners)
 	}
 	fin.close();
 
-	if (opengl::Utils::isGLError())
+	if (m_programFactory.isError())
 		return false;
 
 	if (graphics::Context::ShaderProgramBinary)
@@ -362,7 +339,7 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 		// Shaders storage is not supported, load from combiners keys.
 		return _loadFromCombinerKeys(_combiners);
 
-	std::string shadersFileName = getStorageFileName(m_glinfo, "shaders");
+	std::string shadersFileName = getStorageFileName(m_glinfo, m_programFactory, "shaders");
 	const u32 configOptionsBitSet = graphics::CombinerProgram::getShaderCombinerOptionsBits();
 
 #if defined(OS_WINDOWS) && !defined(MINGW)
@@ -385,20 +362,16 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 		if (optionsSet != configOptionsBitSet)
 			return _loadFromCombinerKeys(_combiners);
 
-		const char * strRenderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
 		u32 len;
-		fin.read((char*)&len, sizeof(len));
-		std::vector<char> strBuf(len);
-		fin.read(strBuf.data(), len);
-		if (strncmp(strRenderer, strBuf.data(), len) != 0)
-			return _loadFromCombinerKeys(_combiners);
-
-		const char * strGLVersion = reinterpret_cast<const char *>(glGetString(GL_VERSION));
-		fin.read((char*)&len, sizeof(len));
-		strBuf.resize(len);
-		fin.read(strBuf.data(), len);
-		if (strncmp(strGLVersion, strBuf.data(), len) != 0)
-			return _loadFromCombinerKeys(_combiners);
+		for (const std::string & version : m_programFactory.getStorageVersions()) {
+			fin.read((char*)&len, sizeof(len));
+			if (!fin || len != version.size())
+				return _loadFromCombinerKeys(_combiners);
+			std::vector<char> strBuf(len);
+			fin.read(strBuf.data(), len);
+			if (version.compare(0, len, strBuf.data(), len) != 0)
+				return _loadFromCombinerKeys(_combiners);
+		}
 
 		displayLoadProgress("LOAD COMBINER SHADERS %.1f%%", 0.0f);
 		CombinerProgramUniformFactory uniformFactory(m_glinfo);
@@ -409,7 +382,9 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 		f32 progress = 0.0f;
 		f32 percents = percent;
 		for (u32 i = 0; i < len; ++i) {
-			CombinerProgramImpl * pCombiner = _readCominerProgramFromStream(fin, uniformFactory, m_useProgram);
+			CombinerProgramImpl * pCombiner = _readCominerProgramFromStream(fin, uniformFactory, m_programFactory);
+			if (pCombiner == nullptr)
+				break;
 			pCombiner->update(true);
 			_combiners[pCombiner->getKey()] = pCombiner;
 			progress += step;
@@ -424,12 +399,12 @@ bool ShaderStorage::loadShadersStorage(graphics::Combiners & _combiners)
 
 	fin.close();
 	displayLoadProgress("");
-	return !opengl::Utils::isGLError();
+	return !m_programFactory.isError();
 }
 
 
-ShaderStorage::ShaderStorage(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram)
+ShaderStorage::ShaderStorage(const opengl::GLInfo & _glinfo, ProgramFactory & _programFactory)
 : m_glinfo(_glinfo)
-, m_useProgram(_useProgram)
+, m_programFactory(_programFactory)
 {
 }

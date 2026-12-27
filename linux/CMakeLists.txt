@@ -123,9 +123,21 @@ set(GLIDEN64_SOURCES
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_ContextImpl.cpp
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_GLInfo.cpp
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_Parameters.cpp
+    ${SRC_DIR}/Graphics/OpenGLContext/opengl_ProgramFactory.cpp
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_TextureManipulationObjectFactory.cpp
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_UnbufferedDrawer.cpp
     ${SRC_DIR}/Graphics/OpenGLContext/opengl_Utils.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Blit.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Commands.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_ContextImpl.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Device.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_DisplayWindow.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Drawer.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_ProgramFactory.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Readback.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_Resources.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_ShaderCompiler.cpp
+    ${SRC_DIR}/Graphics/VulkanContext/vulkan_StateCache.cpp
     ${SRC_DIR}/gSP.cpp
     ${SRC_DIR}/iob.cpp
     ${SRC_DIR}/Keys.cpp
@@ -260,16 +272,28 @@ add_custom_command(
 )
 add_custom_target(gliden64_res ALL DEPENDS ${GLIDE64_RES})
 
+set(DOWS_DEFINITIONS
+    DOWS __WINESRC__ WINE_UNICODE_NATIVE WINE_UNIX_LIB _M_X64 WIN64
+    NOMINMAX
+    WINVER=0x0600 _WIN32_WINNT=0x0600 _WIN32_IE=0x0600
+    _CRT_SECURE_NO_WARNINGS _WCTYPE_T_DEFINED _WCHAR_T_DEFINED
+)
+
+include(${SRC_DIR}/Graphics/VulkanContext/thirdparty.cmake)
+target_compile_definitions(gliden64-granite PRIVATE ${DOWS_DEFINITIONS})
+target_include_directories(gliden64-granite PRIVATE /dows ${DOWS}/include ${DOWS}/idl)
+
 add_library(GLideN64 SHARED ${GLIDEN64_SOURCES})
 add_dependencies(GLideN64 gliden64_res)
 
 target_compile_definitions(GLideN64 PRIVATE
-    DOWS __WINESRC__ WINE_UNICODE_NATIVE WINE_UNIX_LIB _M_X64 WIN64
-    UNICODE _UNICODE _USRDLL NOMINMAX
+    ${DOWS_DEFINITIONS}
+    ${GLIDEN64_VULKAN_DEFINITIONS}
+    UNICODE _UNICODE _USRDLL
     OS_WINDOWS __MSC__
     TXFILTER_LIB WTL_UI
-    WINVER=0x0600 _WIN32_WINNT=0x0600 _WIN32_IE=0x0600 _RICHEDIT_VER=0x0300
-    _CRT_SECURE_NO_WARNINGS _WCTYPE_T_DEFINED _WCHAR_T_DEFINED _ATL_NO_DOCHOSTUIHANDLER
+    _RICHEDIT_VER=0x0300
+    _ATL_NO_DOCHOSTUIHANDLER
     $<$<CONFIG:Release>:NDEBUG>
 )
 
@@ -284,11 +308,13 @@ target_include_directories(GLideN64 PRIVATE
     ${DOWS}/include
     ${DOWS}/idl
     ${DOWS}/include/atl
+    ${GLIDEN64_VULKAN_INCLUDES}
 )
 
 find_package(OpenGL REQUIRED)
 
 target_link_libraries(GLideN64 PRIVATE
+    ${GLIDEN64_VULKAN_LIBS}
     ${DOWS}/lib/libdows.so
     ${DOWS}/lib/libgdi32.so
     ${DOWS}/lib/libuser32.so

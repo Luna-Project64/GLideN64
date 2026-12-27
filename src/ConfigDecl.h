@@ -210,6 +210,7 @@ struct Config
 		arVulkan = 1,
 		arOpenGL = 2,
 		arDirectX11Native = 3, // Direct3D 11 without ANGLE
+		arVulkanNative = 4, // Vulkan without ANGLE
 	};
 
 	struct {

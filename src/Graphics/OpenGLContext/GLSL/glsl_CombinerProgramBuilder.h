@@ -7,20 +7,18 @@ namespace graphics {
 	class CombinerProgram;
 }
 
-namespace opengl {
-	class CachedUseProgram;
-}
-
 namespace glsl {
 
 	class ShaderPart;
 	class CombinerInputs;
 	class CombinerProgramUniformFactory;
+	class ProgramFactory;
+	class VertexShader;
 
 	class CombinerProgramBuilder
 	{
 	public:
-		CombinerProgramBuilder(const opengl::GLInfo & _glinfo, opengl::CachedUseProgram * _useProgram);
+		CombinerProgramBuilder(const opengl::GLInfo & _glinfo, ProgramFactory & _programFactory);
 		~CombinerProgramBuilder();
 
 		graphics::CombinerProgram * buildCombinerProgram(Combiner & _color, Combiner & _alpha, const CombinerKey & _key);
@@ -34,6 +32,9 @@ namespace glsl {
 		bool isObsolete() const;
 
 	private:
+		// Generates the text of the fragment shader. Does not use the graphics API.
+		CombinerInputs buildFragmentShader(Combiner & _color, Combiner & _alpha, const CombinerKey & _key, std::string & _strShader);
+
 		CombinerInputs compileCombiner(const CombinerKey & _key, Combiner & _color, Combiner & _alpha, std::string & _strShader);
 
 		typedef std::unique_ptr<ShaderPart> ShaderPartPtr;
@@ -90,11 +91,11 @@ namespace glsl {
 
 		std::unique_ptr<CombinerProgramUniformFactory> m_uniformFactory;
 
-		GLuint  m_vertexShaderRect;
-		GLuint  m_vertexShaderTriangle;
-		GLuint  m_vertexShaderTexturedRect;
-		GLuint  m_vertexShaderTexturedTriangle;
-		opengl::CachedUseProgram * m_useProgram;
+		std::unique_ptr<VertexShader> m_vertexShaderRect;
+		std::unique_ptr<VertexShader> m_vertexShaderTriangle;
+		std::unique_ptr<VertexShader> m_vertexShaderTexturedRect;
+		std::unique_ptr<VertexShader> m_vertexShaderTexturedTriangle;
+		ProgramFactory & m_programFactory;
 		u32 m_combinerOptionsBits;
 	};
 

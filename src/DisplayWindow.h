@@ -75,6 +75,9 @@ private:
 	GraphicsDrawer m_drawer;
 
 	virtual bool _start() = 0;
+	// Starts another window, when this one can't be used. Returns true if it is done,
+	// and then this object doesn't exist anymore.
+	virtual bool _startFallback() { return false; }
 	virtual void _stop() = 0;
 	virtual void _swapBuffers() = 0;
 	virtual void _saveScreenshot() = 0;

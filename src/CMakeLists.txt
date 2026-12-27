@@ -71,6 +71,7 @@ set(GLideN64_SOURCES
   Graphics/OpenGLContext/opengl_ContextImpl.cpp
   Graphics/OpenGLContext/opengl_GLInfo.cpp
   Graphics/OpenGLContext/opengl_Parameters.cpp
+  Graphics/OpenGLContext/opengl_ProgramFactory.cpp
   Graphics/OpenGLContext/opengl_TextureManipulationObjectFactory.cpp
   Graphics/OpenGLContext/opengl_UnbufferedDrawer.cpp
   Graphics/OpenGLContext/opengl_Utils.cpp
@@ -177,8 +178,20 @@ else(MUPENPLUSAPI)
 	Graphics/D3D11Context/hlsl_CombinerProgramUniformFactory.cpp
 	Graphics/D3D11Context/hlsl_ShaderStorage.cpp
 	Graphics/D3D11Context/hlsl_SpecialShaders.cpp
+	Graphics/VulkanContext/vulkan_Blit.cpp
+	Graphics/VulkanContext/vulkan_Commands.cpp
+	Graphics/VulkanContext/vulkan_ContextImpl.cpp
+	Graphics/VulkanContext/vulkan_Device.cpp
+	Graphics/VulkanContext/vulkan_DisplayWindow.cpp
+	Graphics/VulkanContext/vulkan_Drawer.cpp
+	Graphics/VulkanContext/vulkan_ProgramFactory.cpp
+	Graphics/VulkanContext/vulkan_Readback.cpp
+	Graphics/VulkanContext/vulkan_Resources.cpp
+	Graphics/VulkanContext/vulkan_ShaderCompiler.cpp
+	Graphics/VulkanContext/vulkan_StateCache.cpp
   )
   set(GLideN64_DLL_NAME GLideN64)
+  include(Graphics/VulkanContext/thirdparty.cmake)
 endif(MUPENPLUSAPI)
 
 add_subdirectory( osal )
@@ -361,6 +374,11 @@ endif()
 
 add_library( ${GLideN64_DLL_NAME} SHARED ${GLideN64_SOURCES})
 
+if(NOT MUPENPLUSAPI)
+  target_compile_definitions(${GLideN64_DLL_NAME} PRIVATE NOMINMAX ${GLIDEN64_VULKAN_DEFINITIONS})
+  target_include_directories(${GLideN64_DLL_NAME} PRIVATE ${GLIDEN64_VULKAN_INCLUDES})
+endif()
+
 if( CMAKE_BUILD_TYPE STREQUAL "Debug")
   SET_TARGET_PROPERTIES(
 	${GLideN64_DLL_NAME}
@@ -378,9 +396,9 @@ if( CMAKE_BUILD_TYPE STREQUAL "Debug")
 	endif (NOHQ)
   else(SDL)
 	if (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald )
+	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} ${GLIDEN64_VULKAN_LIBS} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald )
 	else (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald GLideNHQd )
+	  target_link_libraries(${GLideN64_DLL_NAME} PRIVATE ${OPENGL_LIBRARIES} ${GLIDEN64_VULKAN_LIBS} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osald GLideNHQd )
 	endif (NOHQ)
   endif(SDL)
 endif( CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -411,9 +429,9 @@ if( CMAKE_BUILD_TYPE STREQUAL "Release")
 	endif (NOHQ)
   else(SDL)
 	if (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal )
+	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} ${GLIDEN64_VULKAN_LIBS} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal )
 	else (NOHQ)
-	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal GLideNHQ )
+	  target_link_libraries(${GLideN64_DLL_NAME} ${OPENGL_LIBRARIES} ${GLIDEN64_VULKAN_LIBS} d3d11 dxgi dxguid ${FREETYPE_LIBRARIES} osal GLideNHQ )
 	endif (NOHQ)
   endif(SDL)
 endif( CMAKE_BUILD_TYPE STREQUAL "Release")

@@ -1,49 +1,30 @@
-#include <algorithm>
-#include <fstream>
-#include <assert.h>
 #include <Combiner.h>
-#include <Graphics/OpenGLContext/opengl_CachedFunctions.h>
-#include <Graphics/OpenGLContext/opengl_Utils.h>
-#include "glsl_Utils.h"
 #include "glsl_CombinerProgramImpl.h"
 
 using namespace glsl;
 
 CombinerProgramImpl::CombinerProgramImpl(const CombinerKey & _key,
-	GLuint _program,
-	opengl::CachedUseProgram * _useProgram,
+	std::unique_ptr<Program> && _program,
 	const CombinerInputs & _inputs,
-	std::string program,
 	UniformGroups && _uniforms)
 : m_bNeedUpdate(true)
 , m_key(_key)
-, m_program(_program)
-, m_useProgram(_useProgram)
+, m_program(std::move(_program))
 , m_inputs(_inputs)
 , m_uniforms(std::move(_uniforms))
-#if 0
-, m_programCode(std::move(program))
-#endif
 {
-}
-
-
-CombinerProgramImpl::~CombinerProgramImpl()
-{
-	m_useProgram->useProgram(graphics::ObjectHandle::null);
-	glDeleteProgram(GLuint(m_program));
 }
 
 void CombinerProgramImpl::activate()
 {
-	m_useProgram->useProgram(m_program);
+	m_program->use();
 }
 
 void CombinerProgramImpl::update(bool _force)
 {
 	_force |= m_bNeedUpdate;
 	m_bNeedUpdate = false;
-	m_useProgram->useProgram(m_program);
+	m_program->use();
 	for (auto it = m_uniforms.begin(); it != m_uniforms.end(); ++it)
 		(*it)->update(_force);
 }
@@ -80,43 +61,13 @@ bool CombinerProgramImpl::usesHwLighting() const
 
 bool CombinerProgramImpl::getBinaryForm(std::vector<char> & _buffer)
 {
-	GLint  binaryLength;
-	glGetProgramiv(GLuint(m_program), GL_PROGRAM_BINARY_LENGTH, &binaryLength);
+	const u64 key = m_key.getMux();
+	const int inputs(m_inputs);
 
-	if (binaryLength < 1)
-		return false;
+	const char * keyData = reinterpret_cast<const char *>(&key);
+	const char * inputData = reinterpret_cast<const char *>(&inputs);
+	_buffer.assign(keyData, keyData + sizeof(key));
+	_buffer.insert(_buffer.end(), inputData, inputData + sizeof(inputs));
 
-	std::vector<char> binary(binaryLength);
-
-	GLenum binaryFormat;
-	glGetProgramBinary(GLuint(m_program), binaryLength, &binaryLength, &binaryFormat, binary.data());
-	if (opengl::Utils::isGLError())
-		return false;
-
-	u64 key = m_key.getMux();
-	int inputs(m_inputs);
-
-	int totalSize = sizeof(key)+sizeof(inputs)+sizeof(binaryFormat)+
-		sizeof(binaryLength)+binaryLength;
-	_buffer.resize(totalSize);
-
-	char* keyData = reinterpret_cast<char*>(&key);
-	std::copy_n(keyData, sizeof(key), _buffer.data());
-	int offset = sizeof(key);
-
-	char* inputData = reinterpret_cast<char*>(&inputs);
-	std::copy_n(inputData, sizeof(inputs), _buffer.data() + offset);
-	offset += sizeof(inputs);
-
-	char* binaryFormatData = reinterpret_cast<char*>(&binaryFormat);
-	std::copy_n(binaryFormatData, sizeof(binaryFormat), _buffer.data() + offset);
-	offset += sizeof(binaryFormat);
-
-	char* binaryLengthData = reinterpret_cast<char*>(&binaryLength);
-	std::copy_n(binaryLengthData, sizeof(binaryLength), _buffer.data() + offset);
-	offset += sizeof(binaryLength);
-
-	std::copy_n(binary.data(), binaryLength, _buffer.data() + offset);
-
-	return true;
+	return m_program->getBinary(_buffer);
 }

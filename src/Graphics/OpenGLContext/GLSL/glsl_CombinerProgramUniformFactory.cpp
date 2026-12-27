@@ -17,95 +17,97 @@ namespace glsl {
 
 /*---------------Uniform-------------*/
 
-struct iUniform	{
-	GLint loc = -1;
+struct Uniform {
+	Program * program = nullptr;
+	int loc = -1;
+	void locate(Program & _program, const char * _name) {
+		program = &_program;
+		loc = _program.locateUniform(_name);
+	}
+};
+
+struct iUniform : public Uniform {
 	int val = -999;
 	void set(int _val, bool _force) {
 		if (loc >= 0 && (_force || val != _val)) {
 			val = _val;
-			glUniform1i(loc, _val);
+			program->setUniform(loc, val);
 		}
 	}
 };
 
-struct fUniform {
-	GLint loc = -1;
+struct fUniform : public Uniform {
 	float val = -9999.9f;
 	void set(float _val, bool _force) {
 		if (loc >= 0 && (_force || val != _val)) {
 			val = _val;
-			glUniform1f(loc, _val);
+			program->setUniform(loc, val);
 		}
 	}
 };
 
-struct fv2Uniform {
-	GLint loc = -1;
-	float val1 = -9999.9f, val2 = -9999.9f;
+struct fv2Uniform : public Uniform {
+	float val[2] = { -9999.9f, -9999.9f };
 	void set(float _val1, float _val2, bool _force) {
-		if (loc >= 0 && (_force || val1 != _val1 || val2 != _val2)) {
-			val1 = _val1;
-			val2 = _val2;
-			glUniform2f(loc, _val1, _val2);
+		if (loc >= 0 && (_force || val[0] != _val1 || val[1] != _val2)) {
+			val[0] = _val1;
+			val[1] = _val2;
+			program->setUniform(loc, val, 2);
 		}
 	}
 };
 
-struct fv3Uniform {
-	GLint loc = -1;
+struct fv3Uniform : public Uniform {
 	float val[3];
 	void set(float * _pVal, bool _force) {
 		const size_t szData = sizeof(float)* 3;
 		if (loc >= 0 && (_force || memcmp(val, _pVal, szData) != 0)) {
 			memcpy(val, _pVal, szData);
-			glUniform3fv(loc, 1, _pVal);
+			program->setUniform(loc, val, 3);
 		}
 	}
 
 	void set(Vec _pVal, bool _force) {
 		if (loc >= 0 && (_force || !(_pVal[0] == val[0] && _pVal[1] == val[1] && _pVal[2] == val[2]))) {
 			val[0] = _pVal[0]; val[1] = _pVal[1]; val[2] = _pVal[2];
-			glUniform3fv(loc, 1, val);
+			program->setUniform(loc, val, 3);
 		}
 	}
 };
 
-struct fv4Uniform {
-	GLint loc = -1;
+struct fv4Uniform : public Uniform {
 	float val[4];
 	void set(float * _pVal, bool _force) {
 		const size_t szData = sizeof(float)* 4;
 		if (loc >= 0 && (_force || memcmp(val, _pVal, szData) != 0)) {
 			memcpy(val, _pVal, szData);
-			glUniform4fv(loc, 1, _pVal);
+			program->setUniform(loc, val, 4);
 		}
 	}
 };
 
-struct iv2Uniform {
-	GLint loc = -1;
-	int val1 = -999, val2 = -999;
+struct iv2Uniform : public Uniform {
+	int val[2] = { -999, -999 };
 	void set(int _val1, int _val2, bool _force) {
-		if (loc >= 0 && (_force || val1 != _val1 || val2 != _val2)) {
-			val1 = _val1;
-			val2 = _val2;
-			glUniform2i(loc, _val1, _val2);
+		if (loc >= 0 && (_force || val[0] != _val1 || val[1] != _val2)) {
+			val[0] = _val1;
+			val[1] = _val2;
+			program->setUniform(loc, val, 2);
 		}
 	}
 };
 
-struct i4Uniform {
-	GLint loc = -1;
-	int val0 = -999, val1 = -999, val2 = -999, val3 = -999;
+struct i4Uniform : public Uniform {
+	int val[4] = { -999, -999, -999, -999 };
 	void set(int _val0, int _val1, int _val2, int _val3, bool _force) {
 		if (loc < 0)
 			return;
-		if (_force || _val0 != val0 || _val1 != val1 || _val2 != val2 || _val3 != val3) {
-			val0 = _val0;
-			val1 = _val1;
-			val2 = _val2;
-			val3 = _val3;
-			glUniform4i(loc, val0, val1, val2, val3);
+		if (_force || _val0 != val[0] || _val1 != val[1] || _val2 != val[2] || _val3 != val[3]) {
+			val[0] = _val0;
+			val[1] = _val1;
+			val[2] = _val2;
+			val[3] = _val3;
+			program->setUniform(loc, val, 4);
 		}
 	}
 };
@@ -114,12 +116,12 @@ struct i4Uniform {
 /*---------------UniformGroup-------------*/
 
 #define LocateUniform(A) \
-	A.loc = glGetUniformLocation(_program, #A);
+	A.locate(_program, #A);
 
 class UNoiseTex : public UniformGroup
 {
 public:
-	UNoiseTex(GLuint _program) {
+	UNoiseTex(Program & _program) {
 		LocateUniform(uTexNoise);
 	}
 
@@ -135,7 +137,7 @@ private:
 class UDepthTex : public UniformGroup
 {
 public:
-	UDepthTex(GLuint _program) {
+	UDepthTex(Program & _program) {
 		LocateUniform(uDepthTex);
 	}
 
@@ -151,7 +153,7 @@ private:
 class UZLutTexture : public UniformGroup
 {
 public:
-	UZLutTexture(GLuint _program) {
+	UZLutTexture(Program & _program) {
 		LocateUniform(uZlutImage);
 	}
 
@@ -167,7 +169,7 @@ private:
 class UTextures : public UniformGroup
 {
 public:
-	UTextures(GLuint _program) {
+	UTextures(Program & _program) {
 		LocateUniform(uTex0);
 		LocateUniform(uTex1);
 	}
@@ -186,7 +188,7 @@ private:
 class UMSAATextures : public UniformGroup
 {
 public:
-	UMSAATextures(GLuint _program) {
+	UMSAATextures(Program & _program) {
 		LocateUniform(uMSTex0);
 		LocateUniform(uMSTex1);
 		LocateUniform(uMSAASamples);
@@ -208,7 +210,7 @@ private:
 class UFrameBufferInfo : public UniformGroup
 {
 public:
-	UFrameBufferInfo(GLuint _program) {
+	UFrameBufferInfo(Program & _program) {
 		LocateUniform(uFbMonochrome);
 		LocateUniform(uFbFixedAlpha);
 		LocateUniform(uMSTexEnabled);
@@ -264,7 +266,7 @@ private:
 class UFog : public UniformGroup
 {
 public:
-	UFog(GLuint _program) {
+	UFog(Program & _program) {
 		LocateUniform(uFogUsage);
 		LocateUniform(uFogScale);
 	}
@@ -296,7 +298,7 @@ private:
 class UBlendMode1Cycle : public UniformGroup
 {
 public:
-	UBlendMode1Cycle(GLuint _program) {
+	UBlendMode1Cycle(Program & _program) {
 		LocateUniform(uBlendMux1);
 		LocateUniform(uForceBlendCycle1);
 	}
@@ -326,7 +328,7 @@ private:
 class UBlendMode2Cycle : public UniformGroup
 {
 public:
-	UBlendMode2Cycle(GLuint _program) {
+	UBlendMode2Cycle(Program & _program) {
 		LocateUniform(uBlendMux1);
 		LocateUniform(uBlendMux2);
 		LocateUniform(uForceBlendCycle1);
@@ -394,7 +396,7 @@ private:
 class UDitherMode : public UniformGroup
 {
 public:
-	UDitherMode(GLuint _program, bool _usesNoise)
+	UDitherMode(Program & _program, bool _usesNoise)
 	: m_usesNoise(_usesNoise)
 	{
 		LocateUniform(uAlphaCompareMode);
@@ -431,7 +433,7 @@ private:
 class UScreenScale : public UniformGroup
 {
 public:
-	UScreenScale(GLuint _program) {
+	UScreenScale(Program & _program) {
 		LocateUniform(uScreenScale);
 	}
 
@@ -456,7 +458,7 @@ private:
 class UMipmap1 : public UniformGroup
 {
 public:
-	UMipmap1(GLuint _program) {
+	UMipmap1(Program & _program) {
 		LocateUniform(uMinLod);
 		LocateUniform(uMaxTile);
 	}
@@ -475,7 +477,7 @@ private:
 class UMipmap2 : public UniformGroup
 {
 public:
-	UMipmap2(GLuint _program) {
+	UMipmap2(Program & _program) {
 		LocateUniform(uEnableLod);
 		LocateUniform(uTextureDetail);
 	}
@@ -495,7 +497,7 @@ private:
 class UTexturePersp : public UniformGroup
 {
 public:
-	UTexturePersp(GLuint _program) {
+	UTexturePersp(Program & _program) {
 		LocateUniform(uTexturePersp);
 	}
 
@@ -512,7 +514,7 @@ private:
 class UTextureFetchMode : public UniformGroup
 {
 public:
-	UTextureFetchMode(GLuint _program) {
+	UTextureFetchMode(Program & _program) {
 		LocateUniform(uTextureFilterMode);
 		LocateUniform(uTextureFormat);
 		LocateUniform(uTextureConvert);
@@ -539,7 +541,7 @@ private:
 class UAlphaTestInfo : public UniformGroup
 {
 public:
-	UAlphaTestInfo(GLuint _program) {
+	UAlphaTestInfo(Program & _program) {
 		LocateUniform(uEnableAlphaTest);
 		LocateUniform(uAlphaCvgSel);
 		LocateUniform(uCvgXAlpha);
@@ -583,7 +585,7 @@ private:
 class UDepthScale : public UniformGroup
 {
 public:
-	UDepthScale(GLuint _program) {
+	UDepthScale(Program & _program) {
 		LocateUniform(uDepthScale);
 	}
 
@@ -602,7 +604,7 @@ private:
 class UDepthInfo : public UniformGroup
 {
 public:
-	UDepthInfo(GLuint _program) {
+	UDepthInfo(Program & _program) {
 		LocateUniform(uEnableDepth);
 		LocateUniform(uEnableDepthCompare);
 		LocateUniform(uEnableDepthUpdate);
@@ -649,7 +651,7 @@ private:
 class UDepthSource : public UniformGroup
 {
 public:
-	UDepthSource(GLuint _program) {
+	UDepthSource(Program & _program) {
 		LocateUniform(uDepthSource);
 		LocateUniform(uPrimDepth);
 	}
@@ -669,7 +671,7 @@ private:
 class URenderTarget : public UniformGroup
 {
 public:
-	URenderTarget(GLuint _program) {
+	URenderTarget(Program & _program) {
 		LocateUniform(uRenderTarget);
 	}
 
@@ -689,7 +691,7 @@ private:
 class UClampMode : public UniformGroup
 {
 public:
-	UClampMode(GLuint _program) {
+	UClampMode(Program & _program) {
 		LocateUniform(uClampMode);
 	}
 
@@ -718,7 +720,7 @@ private:
 class UPolygonOffset : public UniformGroup
 {
 public:
-	UPolygonOffset(GLuint _program) {
+	UPolygonOffset(Program & _program) {
 		LocateUniform(uPolygonOffset);
 	}
 
@@ -736,7 +738,7 @@ private:
 class UScreenCoordsScale : public UniformGroup
 {
 public:
-	UScreenCoordsScale(GLuint _program) {
+	UScreenCoordsScale(Program & _program) {
 		LocateUniform(uScreenCoordsScale);
 	}
 
@@ -754,7 +756,7 @@ private:
 class UColors : public UniformGroup
 {
 public:
-	UColors(GLuint _program) {
+	UColors(Program & _program) {
 		LocateUniform(uFogColor);
 		LocateUniform(uCenterColor);
 		LocateUniform(uScaleColor);
@@ -794,7 +796,7 @@ private:
 class URectColor : public UniformGroup
 {
 public:
-	URectColor(GLuint _program) {
+	URectColor(Program & _program) {
 		LocateUniform(uRectColor);
 	}
 
@@ -810,7 +812,7 @@ private:
 class UTextureSize : public UniformGroup
 {
 public:
-	UTextureSize(GLuint _program, bool _useT0, bool _useT1)
+	UTextureSize(Program & _program, bool _useT0, bool _useT1)
 	: m_useT0(_useT0)
 	, m_useT1(_useT1)
 	{
@@ -836,7 +838,7 @@ private:
 class UTextureParams : public UniformGroup
 {
 public:
-	UTextureParams(GLuint _program, bool _useT0, bool _useT1)
+	UTextureParams(Program & _program, bool _useT0, bool _useT1)
 	{
 		m_useTile[0] = _useT0;
 		m_useTile[1] = _useT1;
@@ -910,14 +912,14 @@ private:
 class ULights : public UniformGroup
 {
 public:
-	ULights(GLuint _program)
+	ULights(Program & _program)
 	{
 		char buf[32];
 		for (s32 i = 0; i < 8; ++i) {
 			sprintf(buf, "uLightDirection[%d]", i);
-			uLightDirection[i].loc = glGetUniformLocation(_program, buf);
+			uLightDirection[i].locate(_program, buf);
 			sprintf(buf, "uLightColor[%d]", i);
-			uLightColor[i].loc = glGetUniformLocation(_program, buf);
+			uLightColor[i].locate(_program, buf);
 		}
 	}
 
@@ -937,7 +939,7 @@ private:
 
 /*---------------CombinerProgramUniformFactory-------------*/
 
-void CombinerProgramUniformFactory::buildUniforms(GLuint _program,
+void CombinerProgramUniformFactory::buildUniforms(Program & _program,
 												  const CombinerInputs & _inputs,
 												  const CombinerKey & _key,
 												  UniformGroups & _uniforms)
