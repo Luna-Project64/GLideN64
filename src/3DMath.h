@@ -64,22 +64,24 @@ inline void MultMatrix2(Mtx& m0, Mtx m1)
 
 inline void TransformVectorNormalize(Vec& vec, Mtx mtx)
 {
-	Vec vres;
-	vres[0] = mtx[0][0] * vec[0] + mtx[1][0] * vec[1] + mtx[2][0] * vec[2];
-	vres[1] = mtx[0][1] * vec[0] + mtx[1][1] * vec[1] + mtx[2][1] * vec[2];
-	vres[2] = mtx[0][2] * vec[0] + mtx[1][2] * vec[1] + mtx[2][2] * vec[2];
-	vec[0] = vres[0];
-	vec[1] = vres[1];
-	vec[2] = vres[2];
+	vec = Vec{
+		mtx[0][0] * vec[0] + mtx[1][0] * vec[1] + mtx[2][0] * vec[2],
+		mtx[0][1] * vec[0] + mtx[1][1] * vec[1] + mtx[2][1] * vec[2],
+		mtx[0][2] * vec[0] + mtx[1][2] * vec[1] + mtx[2][2] * vec[2],
+		vec[3]
+	};
 
 	Normalize(vec);
 }
 
 inline void InverseTransformVectorNormalize(Vec src, Vec& dst, Mtx mtx)
 {
-	dst[0] = mtx[0][0] * src[0] + mtx[0][1] * src[1] + mtx[0][2] * src[2];
-	dst[1] = mtx[1][0] * src[0] + mtx[1][1] * src[1] + mtx[1][2] * src[2];
-	dst[2] = mtx[2][0] * src[0] + mtx[2][1] * src[1] + mtx[2][2] * src[2];
+	dst = Vec{
+		mtx[0][0] * src[0] + mtx[0][1] * src[1] + mtx[0][2] * src[2],
+		mtx[1][0] * src[0] + mtx[1][1] * src[1] + mtx[1][2] * src[2],
+		mtx[2][0] * src[0] + mtx[2][1] * src[1] + mtx[2][2] * src[2],
+		0.0f
+	};
 
 	Normalize(dst);
 }

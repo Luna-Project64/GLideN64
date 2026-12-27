@@ -343,13 +343,14 @@ void gSPLight( u32 l, s32 n )
 	Light *light = (Light*)&RDRAM[addrByte];
 
 	if (n < 10) {
-		gSP.lights.rgb[n][R] = _FIXED2FLOATCOLOR(light->r,8);
-		gSP.lights.rgb[n][G] = _FIXED2FLOATCOLOR(light->g,8);
-		gSP.lights.rgb[n][B] = _FIXED2FLOATCOLOR(light->b,8);
+		gSP.lights.rgb[n].vec() = Vec{
+			_FIXED2FLOATCOLOR(light->r,8),
+			_FIXED2FLOATCOLOR(light->g,8),
+			_FIXED2FLOATCOLOR(light->b,8),
+			0.0f
+		};
 
-		gSP.lights.xyz[n][X] = light->x;
-		gSP.lights.xyz[n][Y] = light->y;
-		gSP.lights.xyz[n][Z] = light->z;
+		gSP.lights.xyz[n].vec() = Vec{ (f32)light->x, (f32)light->y, (f32)light->z, 0.0f };
 
 		if (GBI.getMicrocodeType() == F3DEX3)
 		{
@@ -361,9 +362,12 @@ void gSPLight( u32 l, s32 n )
 			Normalize(gSP.lights.xyz[n].vec());
 		}
 		u32 addrShort = addrByte >> 1;
-		gSP.lights.pos_xyzw[n][X] = (float)(((short*)RDRAM)[(addrShort+4)^1]);
-		gSP.lights.pos_xyzw[n][Y] = (float)(((short*)RDRAM)[(addrShort+5)^1]);
-		gSP.lights.pos_xyzw[n][Z] = (float)(((short*)RDRAM)[(addrShort+6)^1]);
+		gSP.lights.pos_xyzw[n].vec() = Vec{
+			(float)(((short*)RDRAM)[(addrShort+4)^1]),
+			(float)(((short*)RDRAM)[(addrShort+5)^1]),
+			(float)(((short*)RDRAM)[(addrShort+6)^1]),
+			0.0f
+		};
 		gSP.lights.ca[n] = (float)(RDRAM[(addrByte +  3) ^ 3]);
 		gSP.lights.la[n] = (float)(RDRAM[(addrByte +  7) ^ 3]);
 		gSP.lights.qa[n] = (float)(RDRAM[(addrByte + 14) ^ 3]);
@@ -394,20 +398,23 @@ void gSPLightCBFD( u32 l, s32 n )
 	Light *light = (Light*)&RDRAM[addrByte];
 
 	if (n < 12) {
-		gSP.lights.rgb[n][R] = _FIXED2FLOATCOLOR(light->r, 8);
-		gSP.lights.rgb[n][G] = _FIXED2FLOATCOLOR(light->g, 8);
-		gSP.lights.rgb[n][B] = _FIXED2FLOATCOLOR(light->b, 8);
+		gSP.lights.rgb[n].vec() = Vec{
+			_FIXED2FLOATCOLOR(light->r, 8),
+			_FIXED2FLOATCOLOR(light->g, 8),
+			_FIXED2FLOATCOLOR(light->b, 8),
+			0.0f
+		};
 
-		gSP.lights.xyz[n][X] = light->x;
-		gSP.lights.xyz[n][Y] = light->y;
-		gSP.lights.xyz[n][Z] = light->z;
+		gSP.lights.xyz[n].vec() = Vec{ (f32)light->x, (f32)light->y, (f32)light->z, 0.0f };
 
 		Normalize( gSP.lights.xyz[n].vec() );
 		u32 addrShort = addrByte >> 1;
-		gSP.lights.pos_xyzw[n][X] = (float)(((short*)RDRAM)[(addrShort+16)^1]);
-		gSP.lights.pos_xyzw[n][Y] = (float)(((short*)RDRAM)[(addrShort+17)^1]);
-		gSP.lights.pos_xyzw[n][Z] = (float)(((short*)RDRAM)[(addrShort+18)^1]);
-		gSP.lights.pos_xyzw[n][W] = (float)(((short*)RDRAM)[(addrShort+19)^1]);
+		gSP.lights.pos_xyzw[n].vec() = Vec{
+			(float)(((short*)RDRAM)[(addrShort+16)^1]),
+			(float)(((short*)RDRAM)[(addrShort+17)^1]),
+			(float)(((short*)RDRAM)[(addrShort+18)^1]),
+			(float)(((short*)RDRAM)[(addrShort+19)^1])
+		};
 		gSP.lights.ca[n] = (float)(RDRAM[(addrByte + 12) ^ 3]) / 16.0f;
 	}
 
@@ -427,15 +434,21 @@ void gSPLightAcclaim(u32 l, s32 n)
 
 	if (n < 10) {
 		const u32 addrShort = addrByte >> 1;
-		gSP.lights.pos_xyzw[n][X] = (f32)(((s16*)RDRAM)[(addrShort + 0) ^ 1]);
-		gSP.lights.pos_xyzw[n][Y] = (f32)(((s16*)RDRAM)[(addrShort + 1) ^ 1]);
-		gSP.lights.pos_xyzw[n][Z] = (f32)(((s16*)RDRAM)[(addrShort + 2) ^ 1]);
+		gSP.lights.pos_xyzw[n].vec() = Vec{
+			(f32)(((s16*)RDRAM)[(addrShort + 0) ^ 1]),
+			(f32)(((s16*)RDRAM)[(addrShort + 1) ^ 1]),
+			(f32)(((s16*)RDRAM)[(addrShort + 2) ^ 1]),
+			0.0f
+		};
 		gSP.lights.ca[n] = (f32)(((s16*)RDRAM)[(addrShort + 5) ^ 1]);
 		gSP.lights.la[n] = _FIXED2FLOAT((((u16*)RDRAM)[(addrShort + 6) ^ 1]), 16);
 		gSP.lights.qa[n] = (f32)(((u16*)RDRAM)[(addrShort + 7) ^ 1]);
-		gSP.lights.rgb[n][R] = _FIXED2FLOATCOLOR((RDRAM[(addrByte + 6) ^ 3]), 8);
-		gSP.lights.rgb[n][G] = _FIXED2FLOATCOLOR((RDRAM[(addrByte + 7) ^ 3]), 8);
-		gSP.lights.rgb[n][B] = _FIXED2FLOATCOLOR((RDRAM[(addrByte + 8) ^ 3]), 8);
+		gSP.lights.rgb[n].vec() = Vec{
+			_FIXED2FLOATCOLOR((RDRAM[(addrByte + 6) ^ 3]), 8),
+			_FIXED2FLOATCOLOR((RDRAM[(addrByte + 7) ^ 3]), 8),
+			_FIXED2FLOATCOLOR((RDRAM[(addrByte + 8) ^ 3]), 8),
+			0.0f
+		};
 	}
 
 	gSP.changed |= CHANGED_LIGHT;
@@ -457,9 +470,7 @@ void gSPLookAt( u32 _l, u32 _n )
 
 	Light *light = (Light*)&RDRAM[address];
 
-	gSP.lookat.xyz[_n][X] = light->x;
-	gSP.lookat.xyz[_n][Y] = light->y;
-	gSP.lookat.xyz[_n][Z] = light->z;
+	gSP.lookat.xyz[_n].vec() = Vec{ (f32)light->x, (f32)light->y, (f32)light->z, 0.0f };
 
 	gSP.lookatEnable = (_n == 0) || (_n == 1 && (light->x != 0 || light->y != 0));
 
@@ -481,9 +492,7 @@ void gSPCameraWorld( u32 _l )
 
 	SWVertex* light = (SWVertex*)&RDRAM[address];
 
-	gSP.camWorldPos[X] = light->x;
-	gSP.camWorldPos[Y] = light->y;
-	gSP.camWorldPos[Z] = light->z;
+	gSP.camWorldPos.vec() = Vec{ (f32)light->x, (f32)light->y, (f32)light->z, 0.0f };
 
 	DebugMsg(DEBUG_NORMAL, "gSPCameraWorld( 0x%08X );\n", _l);
 }
@@ -523,10 +532,12 @@ void gSPTransformVector(Vec& vtx, Mtx mtx)
 	const float y = vtx[1];
 	const float z = vtx[2];
 
-	vtx[0] = x * mtx[0][0] + y * mtx[1][0] + z * mtx[2][0] + mtx[3][0];
-	vtx[1] = x * mtx[0][1] + y * mtx[1][1] + z * mtx[2][1] + mtx[3][1];
-	vtx[2] = x * mtx[0][2] + y * mtx[1][2] + z * mtx[2][2] + mtx[3][2];
-	vtx[3] = x * mtx[0][3] + y * mtx[1][3] + z * mtx[2][3] + mtx[3][3];
+	vtx = Vec{
+		x * mtx[0][0] + y * mtx[1][0] + z * mtx[2][0] + mtx[3][0],
+		x * mtx[0][1] + y * mtx[1][1] + z * mtx[2][1] + mtx[3][1],
+		x * mtx[0][2] + y * mtx[1][2] + z * mtx[2][2] + mtx[3][2],
+		x * mtx[0][3] + y * mtx[1][3] + z * mtx[2][3] + mtx[3][3]
+	};
 }
 
 static
@@ -536,9 +547,12 @@ void gSPInverseTransformVector(Vec& vec, Mtx mtx)
 	const float y = vec[1];
 	const float z = vec[2];
 
-	vec[0] = mtx[0][0] * x + mtx[0][1] * y + mtx[0][2] * z;
-	vec[1] = mtx[1][0] * x + mtx[1][1] * y + mtx[1][2] * z;
-	vec[2] = mtx[2][0] * x + mtx[2][1] * y + mtx[2][2] * z;
+	vec = Vec{
+		mtx[0][0] * x + mtx[0][1] * y + mtx[0][2] * z,
+		mtx[1][0] * x + mtx[1][1] * y + mtx[1][2] * z,
+		mtx[2][0] * x + mtx[2][1] * y + mtx[2][2] * z,
+		vec[3]
+	};
 }
 
 static void setAmbientColor(SPVertex& vtx)
@@ -2141,9 +2155,12 @@ void gSPLightColor( u32 lightNum, u32 packedColor )
 
 	if (lightNum < 9)
 	{
-		gSP.lights.rgb[lightNum][R] = _FIXED2FLOATCOLOR(_SHIFTR( packedColor, 24, 8 ),8);
-		gSP.lights.rgb[lightNum][G] = _FIXED2FLOATCOLOR(_SHIFTR( packedColor, 16, 8 ),8);
-		gSP.lights.rgb[lightNum][B] = _FIXED2FLOATCOLOR(_SHIFTR( packedColor, 8, 8 ),8);
+		gSP.lights.rgb[lightNum].vec() = Vec{
+			_FIXED2FLOATCOLOR(_SHIFTR( packedColor, 24, 8 ),8),
+			_FIXED2FLOATCOLOR(_SHIFTR( packedColor, 16, 8 ),8),
+			_FIXED2FLOATCOLOR(_SHIFTR( packedColor, 8, 8 ),8),
+			0.0f
+		};
 		gSP.changed |= CHANGED_HW_LIGHT;
 	}
 	DebugMsg(DEBUG_NORMAL, "gSPLightColor( %i, 0x%08X );\n", lightNum, packedColor );

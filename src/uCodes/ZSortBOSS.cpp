@@ -568,9 +568,7 @@ void ZSortBOSS_TransformVectorNormalize(Vec& vec, Mtx mtx)
 		recip = 1.f / sqrtf( len );
 
 	if(recip > 256.f) recip = 256.f;
-	vec[0] = vres[0] * recip;
-	vec[1] = vres[1] * recip;
-	vec[2] = vres[2] * recip;
+	vec = Vec{ vres[0] * recip, vres[1] * recip, vres[2] * recip, vec[3] };
 }
 
 void ZSortBOSS_TransformLights( u32 _w0, u32 _w1 )
@@ -606,21 +604,30 @@ void ZSortBOSS_TransformLights( u32 _w0, u32 _w1 )
 	{
 		assert(0);
 
-		gSP.lights.rgb[i][R] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+0)^3], 8 );
-		gSP.lights.rgb[i][G] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+1)^3], 8 );
-		gSP.lights.rgb[i][B] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+2)^3], 8 );
+		gSP.lights.rgb[i].vec() = Vec{
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+0)^3], 8 ),
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+1)^3], 8 ),
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+8+2)^3], 8 ),
+			0.0f
+		};
 
-		gSP.lights.xyz[i][X] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+0)^3]),8);
-		gSP.lights.xyz[i][Y] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+1)^3]),8);
-		gSP.lights.xyz[i][Z] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+2)^3]),8);
+		gSP.lights.xyz[i].vec() = Vec{
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+0)^3]),8),
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+1)^3]),8),
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+2)^3]),8),
+			0.0f
+		};
 		ZSortBOSS_TransformVectorNormalize( gSP.lights.xyz[i].vec(), gSP.matrix.modelView[gSP.matrix.modelViewi] );
 		addr += 24;
 	}
 	for(int i = 0; i < 2; i++)
 	{
-		gSP.lookat.xyz[i][X] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+0)^3]),8);
-		gSP.lookat.xyz[i][Y] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+1)^3]),8);
-		gSP.lookat.xyz[i][Z] = _FIXED2FLOAT((((s8*)DMEM)[(addr+16+2)^3]),8);
+		gSP.lookat.xyz[i].vec() = Vec{
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+0)^3]),8),
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+1)^3]),8),
+			_FIXED2FLOAT((((s8*)DMEM)[(addr+16+2)^3]),8),
+			0.0f
+		};
 		ZSortBOSS_TransformVectorNormalize( gSP.lookat.xyz[i].vec(), gSP.matrix.modelView[gSP.matrix.modelViewi] );
 		addr += 24;
 	}

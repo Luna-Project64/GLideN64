@@ -213,26 +213,38 @@ void ZSort_XFMLight( u32 _w0, u32 _w1 )
 */
 
 
-	gSP.lights.rgb[gSP.numLights][R] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+0)^3], 8 );
-	gSP.lights.rgb[gSP.numLights][G] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+1)^3], 8 );
-	gSP.lights.rgb[gSP.numLights][B] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+2)^3], 8 );
+	gSP.lights.rgb[gSP.numLights].vec() = Vec{
+		_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+0)^3], 8 ),
+		_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+1)^3], 8 ),
+		_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+2)^3], 8 ),
+		0.0f
+	};
 	addr += 8;
 	u32 i;
 	for (i = 0; i < gSP.numLights; ++i)
 	{
-		gSP.lights.rgb[i][R] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+0)^3], 8 );
-		gSP.lights.rgb[i][G] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+1)^3], 8 );
-		gSP.lights.rgb[i][B] = _FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+2)^3], 8 );
-		gSP.lights.xyz[i][X] = (f32)(((s8*)DMEM)[(addr+8)^3]);
-		gSP.lights.xyz[i][Y] = (f32)(((s8*)DMEM)[(addr+9)^3]);
-		gSP.lights.xyz[i][Z] = (f32)(((s8*)DMEM)[(addr+10)^3]);
+		gSP.lights.rgb[i].vec() = Vec{
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+0)^3], 8 ),
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+1)^3], 8 ),
+			_FIXED2FLOATCOLOR(((u8*)DMEM)[(addr+2)^3], 8 ),
+			0.0f
+		};
+		gSP.lights.xyz[i].vec() = Vec{
+			(f32)(((s8*)DMEM)[(addr+8)^3]),
+			(f32)(((s8*)DMEM)[(addr+9)^3]),
+			(f32)(((s8*)DMEM)[(addr+10)^3]),
+			0.0f
+		};
 		addr += 24;
 	}
 	for (i = 0; i < 2; i++)
 	{
-		gSP.lookat.xyz[i][X] = (f32)(((s8*)DMEM)[(addr+8)^3]);
-		gSP.lookat.xyz[i][Y] = (f32)(((s8*)DMEM)[(addr+9)^3]);
-		gSP.lookat.xyz[i][Z] = (f32)(((s8*)DMEM)[(addr+10)^3]);
+		gSP.lookat.xyz[i].vec() = Vec{
+			(f32)(((s8*)DMEM)[(addr+8)^3]),
+			(f32)(((s8*)DMEM)[(addr+9)^3]),
+			(f32)(((s8*)DMEM)[(addr+10)^3]),
+			0.0f
+		};
 		gSP.lookatEnable = (i == 0) || (gSP.lookat.xyz[i][X] != 0 && gSP.lookat.xyz[i][Y] != 0);
 		addr += 24;
 	}
