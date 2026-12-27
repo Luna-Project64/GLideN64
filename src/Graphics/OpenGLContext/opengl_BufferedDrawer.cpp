@@ -140,33 +140,42 @@ void BufferedDrawer::drawRects(const graphics::Context::DrawRectParameters & _pa
 	glDrawArrays(GLenum(_params.mode), m_rectsBuffers.vbo.pos - _params.verticesCount, _params.verticesCount);
 }
 
-void BufferedDrawer::_convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * _data)
+void BufferedDrawer::_convertFromSPVertex(bool _flatColors, u32 _count, const SPVertex * __restrict _data, Vertex * __restrict _dst)
 {
-	if (_count > m_vertices.size())
-		m_vertices.resize(_count);
+	static_assert(offsetof(SPVertex, modify) - offsetof(SPVertex, s) == offsetof(Vertex, modify) - offsetof(Vertex, s), "s, t and modify are copied together");
+	const size_t colorOffset = _flatColors ? offsetof(SPVertex, flat_r) : offsetof(SPVertex, r);
 
 	for (u32 i = 0; i < _count; ++i) {
 		const SPVertex & src = _data[i];
-		Vertex & dst = m_vertices[i];
-		dst.x = src.x;
-		dst.y = src.y;
-		dst.z = src.z;
-		dst.w = src.w;
-		if (_flatColors) {
-			dst.r = src.flat_r;
-			dst.g = src.flat_g;
-			dst.b = src.flat_b;
-			dst.a = src.flat_a;
-		} else {
-			dst.r = src.r;
-			dst.g = src.g;
-			dst.b = src.b;
-			dst.a = src.a;
-		}
-		dst.s = src.s;
-		dst.t = src.t;
-		dst.modify = src.modify;
+		Vertex & dst = _dst[i];
+		memcpy(&dst.x, &src.x, sizeof(f32) * 4);
+		memcpy(&dst.r, reinterpret_cast<const u8*>(&src) + colorOffset, sizeof(f32) * 4);
+		memcpy(&dst.s, &src.s, sizeof(f32) * 2 + sizeof(u32));
 	}
+}
+
+void BufferedDrawer::_updateVertexBuffer(bool _flatColors, u32 _count, const SPVertex * _data)
+{
+	Buffer & buffer = m_trisBuffers.vbo;
+	const u32 dataSize = _count * static_cast<u32>(sizeof(Vertex));
+
+#ifndef GL_DEBUG
+	if (m_glInfo.bufferStorage) {
+		if (buffer.offset + dataSize >= buffer.size) {
+			buffer.offset = 0;
+			buffer.pos = 0;
+		}
+		_convertFromSPVertex(_flatColors, _count, _data, reinterpret_cast<Vertex*>(&buffer.data[buffer.offset]));
+		buffer.offset += dataSize;
+		buffer.pos += _count;
+		return;
+	}
+#endif
+
+	if (_count > m_vertices.size())
+		m_vertices.resize(_count);
+	_convertFromSPVertex(_flatColors, _count, _data, m_vertices.data());
+	_updateBuffer(buffer, _count, dataSize, m_vertices.data());
 }
 
 void BufferedDrawer::_updateTrianglesBuffers(const graphics::Context::DrawTriangleParameters & _params)
@@ -178,10 +187,7 @@ void BufferedDrawer::_updateTrianglesBuffers(const graphics::Context::DrawTriang
 		m_type = type;
 	}
 
-	_convertFromSPVertex(_params.flatColors, _params.verticesCount, _params.vertices);
-	const u32 vboDataSize = _params.verticesCount * static_cast<u32>(sizeof(Vertex));
-	Buffer & vboBuffer = m_trisBuffers.vbo;
-	_updateBuffer(vboBuffer, _params.verticesCount, vboDataSize, m_vertices.data());
+	_updateVertexBuffer(_params.flatColors, _params.verticesCount, _params.vertices);
 
 	if (_params.elements == nullptr)
 		return;
@@ -216,10 +222,7 @@ void BufferedDrawer::drawLine(f32 _width, SPVertex * _vertices)
 		m_type = type;
 	}
 
-	_convertFromSPVertex(false, 2, _vertices);
-	const GLsizeiptr vboDataSize = 2 * sizeof(Vertex);
-	Buffer & vboBuffer = m_trisBuffers.vbo;
-	_updateBuffer(vboBuffer, 2, vboDataSize, m_vertices.data());
+	_updateVertexBuffer(false, 2, _vertices);
 
 	glLineWidth(_width);
 	glDrawArrays(GL_LINES, m_trisBuffers.vbo.pos - 2, 2);
