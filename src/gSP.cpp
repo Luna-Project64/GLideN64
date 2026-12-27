@@ -1441,7 +1441,7 @@ void gSPVertex(u32 a, u32 n, u32 v0)
 {
 	DebugMsg(DEBUG_NORMAL, "gSPVertex n = %i, v0 = %i, from %08x\n", n, v0, a);
 
-	if ((n + v0) > INDEXMAP_SIZE) {
+	if (v0 > INDEXMAP_SIZE || (n + v0) > INDEXMAP_SIZE) {
 		LOG(LOG_ERROR, "Using Vertex outside buffer v0=%i, n=%i\n", v0, n);
 		DebugMsg(DEBUG_NORMAL | DEBUG_ERROR, "//Using Vertex outside buffer v0 = %i, n = %i\n", v0, n);
 		return;
