@@ -24,11 +24,7 @@ using namespace graphics;
 
 #define INDEXMAP_SIZE 80U
 
-#ifdef __VEC4_OPT
 #define VEC_OPT 4U
-#else
-#define VEC_OPT 1U
-#endif
 
 static bool g_ConkerUcode;
 
@@ -562,34 +558,69 @@ static void setAmbientColor(SPVertex& vtx)
 	vtx.color = color;
 }
 
-static void processStandardLight(u32 i, SPVertex& vtx)
+static inline void gSPTransformVertex4(Vec & x, Vec & y, Vec & z, Vec & w, const Mtx & mtx)
 {
-#if 0
-	const f32 intensity = DotProduct(vtx.normal, gSP.lights.i_xyz[i].vec());
-	if (intensity > 0.0f) {
-		vtx.color += gSP.lights.rgb[i].vec() * intensity;
+	const Vec vx = x, vy = y, vz = z;
+	x = vx * splat(mtx[0][0]) + vy * splat(mtx[1][0]) + vz * splat(mtx[2][0]) + splat(mtx[3][0]);
+	y = vx * splat(mtx[0][1]) + vy * splat(mtx[1][1]) + vz * splat(mtx[2][1]) + splat(mtx[3][1]);
+	z = vx * splat(mtx[0][2]) + vy * splat(mtx[1][2]) + vz * splat(mtx[2][2]) + splat(mtx[3][2]);
+	w = vx * splat(mtx[0][3]) + vy * splat(mtx[1][3]) + vz * splat(mtx[2][3]) + splat(mtx[3][3]);
+}
+
+static inline Vec4s32 gSPClipVertex4(Vec x, Vec y, Vec w)
+{
+	return ((x > w) & CLIP_POSX) | ((x < -w) & CLIP_NEGX)
+		| ((y > w) & CLIP_POSY) | ((y < -w) & CLIP_NEGY)
+		| ((w < 0.01f) & CLIP_W);
+}
+
+static inline void gSPLightVertex4(Vec nx, Vec ny, Vec nz, Vec & r, Vec & g, Vec & b, const Vec * rgb, const Vec * dir, u32 numLights)
+{
+	r = splat(rgb[numLights][0]);
+	g = splat(rgb[numLights][1]);
+	b = splat(rgb[numLights][2]);
+	for (u32 l = 0; l < numLights; ++l) {
+		Vec intensity = nx * splat(dir[l][0]) + ny * splat(dir[l][1]) + nz * splat(dir[l][2]);
+		intensity = intensity > 0.0f ? intensity : 0.0f;
+		r += splat(rgb[l][0]) * intensity;
+		g += splat(rgb[l][1]) * intensity;
+		b += splat(rgb[l][2]) * intensity;
 	}
-#else
-	const Vec intensity = DotProductV(vtx.normal, gSP.lights.i_xyz[i].vec());
-	vtx.color += intensity > 0.0f ? gSP.lights.rgb[i].vec() * intensity : 0.0f;
-#endif
+	r = r < 1.0f ? r : 1.0f;
+	g = g < 1.0f ? g : 1.0f;
+	b = b < 1.0f ? b : 1.0f;
+}
+
+// Have to repeat with std::min because clip flags are checked whether particular load can be fully dropped
+static inline void loadVec4(const SPVertex * vtx, u32 count, Vec SPVertex::*field, Vec & a, Vec & b, Vec & c, Vec & d)
+{
+	a = vtx[0].*field;
+	b = vtx[std::min(1U, count - 1)].*field;
+	c = vtx[std::min(2U, count - 1)].*field;
+	d = vtx[std::min(3U, count - 1)].*field;
+	transpose(a, b, c, d);
+}
+
+static inline void storeVec4(SPVertex * vtx, u32 count, Vec SPVertex::*field, Vec a, Vec b, Vec c, Vec d)
+{
+	transpose(a, b, c, d);
+	const Vec rows[4] = { a, b, c, d };
+	for (u32 i = 0; i < count; ++i)
+		vtx[i].*field = rows[i];
 }
 
 template <u32 VNUM>
 void gSPLightVertexStandard(u32 v, SPVertex * __restrict spVtx)
 {
-#ifndef __NEON_OPT
 	if (!isHWLightingAllowed()) {
-		for(int j = 0; j < VNUM; ++j) {
-			SPVertex & vtx = spVtx[v+j];
-			setAmbientColor(vtx);
-			vtx.HWLight = 0;
-
-			for (u32 i = 0; i < gSP.numLights; ++i) {
-				processStandardLight(i, vtx);
-			}
-			vtx.color = vtx.color < 1.f ? vtx.color : 1.f;
-		}
+		SPVertex * vtx = spVtx + v;
+		Vec nx, ny, nz, pad, r, g, b, a;
+		loadVec4(vtx, VNUM, &SPVertex::normal, nx, ny, nz, pad);
+		loadVec4(vtx, VNUM, &SPVertex::color, r, g, b, a);
+		gSPLightVertex4(nx, ny, nz, r, g, b, &gSP.lights.rgb[0].vec(), &gSP.lights.i_xyz[0].vec(), gSP.numLights);
+		storeVec4(vtx, VNUM, &SPVertex::color, r, g, b, a);
+		for (u32 j = 0; j < VNUM; ++j)
+			vtx[j].HWLight = 0;
 	} else {
 		for(int j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[v+j];
@@ -597,10 +628,6 @@ void gSPLightVertexStandard(u32 v, SPVertex * __restrict spVtx)
 			vtx.HWLight = gSP.numLights;
 		}
 	}
-#else
-	void gSPLightVertex_NEON(u32 vnum, u32 v, SPVertex * spVtx);
-	gSPLightVertex_NEON(VNUM, v, spVtx);
-#endif
 }
 
 template <u32 VNUM>
@@ -1124,40 +1151,25 @@ void gSPBillboardVertex(u32 v, SPVertex * __restrict spVtx)
 #endif //__NEON_OPT
 }
 
-template <u32 VNUM>
-void gSPClipVertex(u32 v, SPVertex * spVtx)
+static Mtx gSPGetScreenMatrix()
 {
-	for (u32 j = 0; j < VNUM; ++j) {
-		SPVertex & vtx = spVtx[v+j];
-		vtx.clip = 0;
-		if (vtx.x > +vtx.w) vtx.clip |= CLIP_POSX;
-		if (vtx.x < -vtx.w) vtx.clip |= CLIP_NEGX;
-		if (vtx.y > +vtx.w) vtx.clip |= CLIP_POSY;
-		if (vtx.y < -vtx.w) vtx.clip |= CLIP_NEGY;
-		if (vtx.w < 0.01f) vtx.clip |= CLIP_W;
-	}
-}
+	if (gSP.changed & CHANGED_MATRIX)
+		_gSPCombineMatrices();
 
-template <u32 VNUM>
-void gSPTransformVertex(u32 v, SPVertex * __restrict spVtx, Mtx mtx)
-{
-#ifndef __NEON_OPT
-	float x, y, z;
-	for (int i = 0; i < VNUM; ++i) {
-		SPVertex & vtx = spVtx[v+i];
-		x = vtx.x;
-		y = vtx.y;
-		z = vtx.z;
-		vtx.pos = x * mtx[0] + y * mtx[1] + z * mtx[2] + mtx[3];
+	Vec scale{ 1.0f, 1.0f, 1.0f, 1.0f };
+	if (dwnd().isAdjustScreen() && (gDP.colorImage.width > VI.width * 98 / 100)) {
+		const f32 adjustScale = dwnd().getAdjustScale();
+		scale[0] = adjustScale;
+		if (gSP.matrix.projection[3][2] == -1.f)
+			scale[3] = adjustScale;
 	}
-#else
-	void gSPTransformVector_NEON(float vtx[4], float mtx[4][4]);
-	void gSPTransformVertex4NEON(u32 v, float mtx[4][4]);
-	if (VNUM == 1)
-		gSPTransformVector_NEON(&spVtx[v].x, mtx);
-	else
-		gSPTransformVertex4NEON(v, mtx);
-#endif //__NEON_OPT
+	if (gSP.viewport.vscale[0] < 0)
+		scale[0] = -scale[0];
+	if (gSP.viewport.vscale[1] < 0)
+		scale[1] = -scale[1];
+
+	const Mtx & mtx = gSP.matrix.combined;
+	return { mtx[0] * scale, mtx[1] * scale, mtx[2] * scale, mtx[3] * scale };
 }
 
 static bool hasAcclaim()
@@ -1168,8 +1180,7 @@ static bool hasAcclaim()
 template <u32 VNUM>
 void gSPProcessVertex(u32 v, SPVertex * __restrict spVtx)
 {
-	if (gSP.changed & CHANGED_MATRIX)
-		_gSPCombineMatrices();
+	const Mtx mtx = gSPGetScreenMatrix();
 
 	Vec vPos[VNUM];
 	for(u32 i = 0; i < VNUM; ++i) {
@@ -1179,34 +1190,20 @@ void gSPProcessVertex(u32 v, SPVertex * __restrict spVtx)
 		vtx.modify = 0;
 	}
 
-	gSPTransformVertex<VNUM>(v, spVtx, gSP.matrix.combined );
+	SPVertex * vtx = spVtx + v;
+	Vec x, y, z, w;
+	loadVec4(vtx, VNUM, &SPVertex::pos, x, y, z, w);
+	gSPTransformVertex4(x, y, z, w, mtx);
+	storeVec4(vtx, VNUM, &SPVertex::pos, x, y, z, w);
 
-	if (dwnd().isAdjustScreen() && (gDP.colorImage.width > VI.width * 98 / 100)) {
-		const f32 adjustScale = dwnd().getAdjustScale();
-		for(int i = 0; i < VNUM; ++i) {
-			SPVertex & vtx = spVtx[v+i];
-			vtx.x *= adjustScale;
-			if (gSP.matrix.projection[3][2] == -1.f)
-				vtx.w *= adjustScale;
-		}
-	}
-	if (gSP.viewport.vscale[0] < 0) {
-		for(int i = 0; i < VNUM; ++i) {
-			SPVertex & vtx = spVtx[v+i];
-			vtx.x = -vtx.x;
-		}
-	}
-	if (gSP.viewport.vscale[1] < 0) {
-		for(int i = 0; i < VNUM; ++i) {
-			SPVertex & vtx = spVtx[v+i];
-			vtx.y = -vtx.y;
-		}
-	}
-
-	if (gSP.matrix.billboard)
+	if (gSP.matrix.billboard) {
 		gSPBillboardVertex<VNUM>(v, spVtx);
+		loadVec4(vtx, VNUM, &SPVertex::pos, x, y, z, w);
+	}
 
-	gSPClipVertex<VNUM>(v, spVtx);
+	const Vec4s32 clip = gSPClipVertex4(x, y, w);
+	for (u32 i = 0; i < VNUM; ++i)
+		vtx[i].clip = clip[i];
 
 	if (gSP.geometryMode & G_LIGHTING) {
 		if (GBI.isLegacyVertexPipeline())
@@ -1266,7 +1263,7 @@ void gSPProcessVertex(u32 v, SPVertex * __restrict spVtx)
 		gSPPointLightVertexAcclaim<VNUM>(v, spVtx);
 	} else {
 		for(u32 i = 0; i < VNUM; ++i)
-			spVtx[v].HWLight = 0;
+			spVtx[v+i].HWLight = 0;
 	}
 
 	if (gSP.geometryMode & G_ATTROFFSET_ST_ENABLE) {
@@ -1282,6 +1279,110 @@ void gSPProcessVertex(u32 v, SPVertex * __restrict spVtx)
 		DebugMsg(DEBUG_DETAIL, "v%d - x: %f, y: %f, z: %f, w: %f, s: %f, t: %f, r=%02f, g=%02f, b=%02f, a=%02f\n",
 				 i, vtx.x, vtx.y, vtx.z, vtx.w, vtx.s, vtx.t, vtx.r, vtx.g, vtx.b, vtx.a);
 	}
+}
+
+static bool canBatchVertices()
+{
+	const u32 mode = gSP.geometryMode;
+	if (!GBI.isLegacyVertexPipeline() || g_ConkerUcode || gSP.matrix.billboard)
+		return false;
+	if ((mode & G_ATTROFFSET_ST_ENABLE) != 0)
+		return false;
+	if (hasAcclaim() && (mode & G_ACCLAIM_LIGHTING) != 0)
+		return false;
+	if ((mode & G_LIGHTING) == 0)
+		return true;
+	return (mode & (G_POINT_LIGHTING | G_TEXTURE_GEN | F3DEX3_G_PACKED_NORMALS)) == 0
+		&& !isHWLightingAllowed();
+}
+
+static inline Vec unsignedByte4(Vec4s32 v, u32 shift)
+{
+	return __builtin_convertvector((v >> shift) & 0xFF, Vec) * FIXED2FLOATRECIPCOLOR8;
+}
+
+static inline Vec signedByte4(Vec4s32 v, u32 shift)
+{
+	return __builtin_convertvector((v << (24 - shift)) >> 24, Vec) * FIXED2FLOATRECIPCOLOR7;
+}
+
+static inline Vec highHalf4(Vec4s32 v)
+{
+	return __builtin_convertvector(v >> 16, Vec);
+}
+
+static inline Vec lowHalf4(Vec4s32 v)
+{
+	return __builtin_convertvector((v << 16) >> 16, Vec);
+}
+
+static inline void loadVertex4(const Vertex * orgVtx, u32 count, Vec4s32 & yx, Vec4s32 & fz, Vec4s32 & ts, Vec4s32 & abgr)
+{
+	static_assert(sizeof(Vertex) == 16 && offsetof(Vertex, color) == 12, "Vertex is loaded as one vector");
+	memcpy(&yx, orgVtx, sizeof(Vertex));
+	memcpy(&fz, orgVtx + std::min(1U, count - 1), sizeof(Vertex));
+	memcpy(&ts, orgVtx + std::min(2U, count - 1), sizeof(Vertex));
+	memcpy(&abgr, orgVtx + std::min(3U, count - 1), sizeof(Vertex));
+	transpose(yx, fz, ts, abgr);
+}
+
+static inline void storeTexCoordAndClip4(SPVertex * vtx, u32 count, Vec s, Vec t, Vec4s32 clip)
+{
+	static_assert(offsetof(SPVertex, t) == offsetof(SPVertex, s) + 4
+		&& offsetof(SPVertex, modify) == offsetof(SPVertex, s) + 8
+		&& offsetof(SPVertex, HWLight) == offsetof(SPVertex, s) + 12
+		&& offsetof(SPVertex, clip) == offsetof(SPVertex, s) + 13
+		&& sizeof(SPVertex) == offsetof(SPVertex, s) + 16, "the end of SPVertex is stored as one vector");
+	Vec modify{};
+	Vec clipByte = (Vec)(clip << 8);
+	transpose(s, t, modify, clipByte);
+	const Vec end[4] = { s, t, modify, clipByte };
+	for (u32 i = 0; i < count; ++i)
+		memcpy(&vtx[i].s, &end[i], sizeof(Vec));
+}
+
+template <typename F>
+static inline void forEachBatch4(u32 n, F && process)
+{
+	u32 i = 0;
+	for (; i + 4 <= n; i += 4)
+		process(i, 4U);
+	if (i < n)
+		process(i, n - i);
+}
+
+template <bool LIT>
+static void gSPLoadVertexBatch(const Vertex * __restrict orgVtx, SPVertex * __restrict spVtx, u32 n)
+{
+	const Mtx mtx = gSPGetScreenMatrix();
+
+	forEachBatch4(n, [&](u32 i, u32 count) __attribute__((always_inline)) {
+		Vec4s32 yx, fz, ts, abgr;
+		loadVertex4(orgVtx + i, count, yx, fz, ts, abgr);
+
+		Vec x = highHalf4(yx);
+		Vec y = lowHalf4(yx);
+		Vec z = highHalf4(fz);
+		Vec w;
+		gSPTransformVertex4(x, y, z, w, mtx);
+		const Vec4s32 clip = gSPClipVertex4(x, y, w);
+
+		SPVertex * vtx = spVtx + i;
+		storeVec4(vtx, count, &SPVertex::pos, x, y, z, w);
+		storeTexCoordAndClip4(vtx, count, highHalf4(ts) * FIXED2FLOATRECIP5, lowHalf4(ts) * FIXED2FLOATRECIP5, clip);
+
+		const Vec a = unsignedByte4(abgr, 0);
+		Vec r, g, b;
+		if (LIT) {
+			gSPLightVertex4(signedByte4(abgr, 24), signedByte4(abgr, 16), signedByte4(abgr, 8), r, g, b,
+				&gSP.lights.rgb[0].vec(), &gSP.lights.i_xyz[0].vec(), gSP.numLights);
+		} else {
+			r = unsignedByte4(abgr, 24);
+			g = unsignedByte4(abgr, 16);
+			b = unsignedByte4(abgr, 8);
+		}
+		storeVec4(vtx, count, &SPVertex::color, r, g, b, a);
+	});
 }
 
 template <u32 VNUM>
@@ -1366,10 +1467,18 @@ void gSPVertex(u32 a, u32 n, u32 v0)
 		return;
 
 	const Vertex *vertex = (Vertex*)&RDRAM[address];
-	SPVertex * spVtx = dwnd().getDrawer().getVertexPtr(0);
-	u32 i = gSPLoadVertexData<VEC_OPT>(vertex, spVtx, v0, v0, n);
-	if (i < n + v0)
-		gSPLoadVertexData<1>(vertex + (i - v0), spVtx, v0, i, n);
+	if (canBatchVertices()) {
+		SPVertex * dst = dwnd().getDrawer().getVertexPtr(v0);
+		if ((gSP.geometryMode & G_LIGHTING) != 0)
+			gSPLoadVertexBatch<true>(vertex, dst, n);
+		else
+			gSPLoadVertexBatch<false>(vertex, dst, n);
+	} else {
+		SPVertex * spVtx = dwnd().getDrawer().getVertexPtr(0);
+		u32 i = gSPLoadVertexData<VEC_OPT>(vertex, spVtx, v0, v0, n);
+		if (i < n + v0)
+			gSPLoadVertexData<1>(vertex + (i - v0), spVtx, v0, i, n);
+	}
 
 	gVtxLastLoadedAddress = address;
 	gVtxLastLoadedAmount = n;
@@ -1646,7 +1755,7 @@ void gSPF3DAMVertex(u32 a, u32 n, u32 v0)
 template <u32 VNUM>
 u32 gSPLoadSWVertexData(const SWVertex * __restrict orgVtx, SPVertex * __restrict spVtx, u32 vi, u32 n)
 {
-	const u32 end = n - (n%VNUM);
+	const u32 end = n - ((n-vi)%VNUM);
 	for (; vi < end; vi += VNUM) {
 		for(u32 j = 0; j < VNUM; ++j) {
 			SPVertex & vtx = spVtx[vi+j];
@@ -1715,7 +1824,6 @@ void gSPT3DUXVertex(u32 a, u32 n, u32 ci)
 
 	SPVertex * spVtx = dwnd().getDrawer().getVertexPtr(0);
 	u32 i = 0;
-#ifdef __VEC4_OPT
 	for (; i < n - (n % 4); i += 4) {
 		u32 v = i;
 		for (int j = 0; j < 4; ++j) {
@@ -1734,7 +1842,6 @@ void gSPT3DUXVertex(u32 a, u32 n, u32 ci)
 		}
 		gSPProcessVertex<4>(v, spVtx);
 	}
-#endif
 	for (; i < n; ++i) {
 		SPVertex & vtx = spVtx[i];
 		vtx.pos = Vec{ (f32)vertex->x, (f32)vertex->y, (f32)vertex->z, 0.0f };

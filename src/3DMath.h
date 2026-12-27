@@ -8,6 +8,7 @@
 #include "GBI.h"
 
 typedef f32 Vec __attribute__((vector_size(16)));
+typedef s32 Vec4s32 __attribute__((vector_size(16)));
 struct Mtx
 {
 	Vec v[4];
@@ -17,6 +18,24 @@ struct Mtx
 };
 
 void Normalize(Vec& v);
+
+inline Vec splat(f32 v)
+{
+	return Vec{ v, v, v, v };
+}
+
+template <typename V>
+inline void transpose(V& a, V& b, V& c, V& d)
+{
+	const V ab0 = __builtin_shufflevector(a, b, 0, 4, 1, 5);
+	const V ab1 = __builtin_shufflevector(a, b, 2, 6, 3, 7);
+	const V cd0 = __builtin_shufflevector(c, d, 0, 4, 1, 5);
+	const V cd1 = __builtin_shufflevector(c, d, 2, 6, 3, 7);
+	a = __builtin_shufflevector(ab0, cd0, 0, 1, 4, 5);
+	b = __builtin_shufflevector(ab0, cd0, 2, 3, 6, 7);
+	c = __builtin_shufflevector(ab1, cd1, 0, 1, 4, 5);
+	d = __builtin_shufflevector(ab1, cd1, 2, 3, 6, 7);
+}
 
 inline Mtx MultMatrix(Mtx m0, const Mtx& m1)
 {
