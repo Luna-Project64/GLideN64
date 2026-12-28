@@ -76,11 +76,54 @@ bool Device::_createDevice(IDXGIFactory2 * _factory)
 	return true;
 }
 
+HRESULT Device::_createCompositionSwapChain(IDXGIFactory2 * _factory, HWND _hWnd, DXGI_SWAP_CHAIN_DESC1 _desc)
+{
+	// The library is missing before Windows 8, so load it dynamically.
+	const HMODULE module = LoadLibraryExW(L"dcomp.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+	if (module == nullptr)
+		return HRESULT_FROM_WIN32(GetLastError());
+	const auto createDevice = reinterpret_cast<decltype(&DCompositionCreateDevice)>(
+		GetProcAddress(module, "DCompositionCreateDevice"));
+	if (createDevice == nullptr)
+		return E_NOINTERFACE;
+
+	ComPtr<IDXGIDevice> dxgiDevice;
+	HRESULT hr = m_device.As(&dxgiDevice);
+	if (SUCCEEDED(hr))
+		hr = createDevice(dxgiDevice.Get(), IID_PPV_ARGS(&m_compositionDevice));
+	// Not topmost: child windows, such as the status bar, stay visible.
+	if (SUCCEEDED(hr))
+		hr = m_compositionDevice->CreateTargetForHwnd(_hWnd, FALSE, &m_compositionTarget);
+	if (SUCCEEDED(hr))
+		hr = m_compositionDevice->CreateVisual(&m_compositionVisual);
+	if (SUCCEEDED(hr))
+		hr = _factory->CreateSwapChainForComposition(m_device.Get(), &_desc, nullptr, &m_swapChain);
+	if (SUCCEEDED(hr))
+		hr = m_compositionVisual->SetContent(m_swapChain.Get());
+	if (SUCCEEDED(hr))
+		hr = m_compositionTarget->SetRoot(m_compositionVisual.Get());
+	if (SUCCEEDED(hr))
+		hr = m_compositionDevice->Commit();
+	if (FAILED(hr)) {
+		m_swapChain.Reset();
+		_releaseComposition();
+	}
+	return hr;
+}
+
+void Device::_releaseComposition()
+{
+	m_compositionVisual.Reset();
+	m_compositionTarget.Reset();
+	m_compositionDevice.Reset();
+}
+
 bool Device::_createSwapChain(IDXGIFactory2 * _factory, HWND _hWnd)
 {
+	// Tearing is a property of flip model. Blt model never needs the flag.
 	BOOL tearing = FALSE;
 	ComPtr<IDXGIFactory5> factory5;
-	if (SUCCEEDED(_factory->QueryInterface(IID_PPV_ARGS(&factory5))))
+	if (m_options.allowTearing && SUCCEEDED(_factory->QueryInterface(IID_PPV_ARGS(&factory5))))
 		factory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &tearing, sizeof(tearing));
 
 	DXGI_SWAP_CHAIN_DESC1 desc = {};
@@ -88,26 +131,44 @@ bool Device::_createSwapChain(IDXGIFactory2 * _factory, HWND _hWnd)
 	desc.Height = m_height;
 	desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 	desc.SampleDesc.Count = 1;
-	desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT | DXGI_USAGE_SHADER_INPUT | DXGI_USAGE_BACK_BUFFER;
 	desc.BufferCount = 2;
 	desc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
 
 	HRESULT hr = E_FAIL;
 	m_tearing = false;
-	if (m_dedicatedWindow) {
+	m_blt = false;
+	m_pictureSized = false;
+	m_firstPresent = true;
+	if (m_options.directComposition || (m_options.flipModel && m_options.dedicatedWindow)) {
 		desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-		// A borderless window is one pixel wider than the picture, so do not stretch.
-		desc.Scaling = DXGI_SCALING_NONE;
 		desc.Flags = tearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
-		hr = _factory->CreateSwapChainForHwnd(m_device.Get(), _hWnd, &desc, nullptr, nullptr, &m_swapChain);
+		if (m_options.directComposition) {
+			// Composition accepts only this scaling. The visual is not scaled to the window anyway.
+			desc.Scaling = DXGI_SCALING_STRETCH;
+			desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+			hr = _createCompositionSwapChain(_factory, _hWnd, desc);
+			if (FAILED(hr))
+				logFailure("Creation of the DirectComposition swap chain", hr);
+			desc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+		}
+		if (FAILED(hr) && m_options.flipModel && m_options.dedicatedWindow) {
+			// A borderless window is one pixel wider than the picture, so do not stretch.
+			desc.Scaling = DXGI_SCALING_NONE;
+			hr = _factory->CreateSwapChainForHwnd(m_device.Get(), _hWnd, &desc, nullptr, nullptr, &m_swapChain);
+			m_pictureSized = SUCCEEDED(hr);
+		}
 		m_tearing = SUCCEEDED(hr) && tearing;
 	}
 	if (FAILED(hr)) {
+		// The same swap chain as ANGLE creates by default, except for the order of colors, see NativeWindow11Win32::createSwapChain().
 		// Sequential keeps the presented picture readable, which screenshots need.
+		desc.BufferCount = 1;
 		desc.SwapEffect = DXGI_SWAP_EFFECT_SEQUENTIAL;
 		desc.Scaling = DXGI_SCALING_STRETCH;
 		desc.Flags = 0;
 		hr = _factory->CreateSwapChainForHwnd(m_device.Get(), _hWnd, &desc, nullptr, nullptr, &m_swapChain);
+		m_blt = true;
 	}
 	if (FAILED(hr)) {
 		logFailure("CreateSwapChainForHwnd", hr);
@@ -115,13 +176,19 @@ bool Device::_createSwapChain(IDXGIFactory2 * _factory, HWND _hWnd)
 	}
 	m_swapChainFlags = desc.Flags;
 
+	if (m_blt) {
+		// ANGLE does not change the frame latency.
+		_factory->MakeWindowAssociation(_hWnd, DXGI_MWA_NO_ALT_ENTER);
+		return true;
+	}
+
 	// The plugin changes the display mode itself.
 	_factory->MakeWindowAssociation(_hWnd, DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER);
 
 	// With one frame in the queue Present() waits for the GPU and burns CPU time.
 	// This is worth it only for lower input lag with vertical sync.
 	ComPtr<IDXGIDevice1> dxgiDevice;
-	if (m_vsync && SUCCEEDED(m_device.As(&dxgiDevice)))
+	if (m_options.vsync && SUCCEEDED(m_device.As(&dxgiDevice)))
 		dxgiDevice->SetMaximumFrameLatency(1);
 	return true;
 }
@@ -159,14 +226,13 @@ bool Device::_loadCompiler()
 	return m_compileFunc != nullptr;
 }
 
-bool Device::create(HWND _hWnd, u32 _width, u32 _height, bool _vsync, bool _dedicatedWindow)
+bool Device::create(HWND _hWnd, u32 _width, u32 _height, const SwapChainOptions & _options)
 {
 	destroy();
 	m_hWnd = _hWnd;
 	m_width = std::max(_width, 1u);
 	m_height = std::max(_height, 1u);
-	m_vsync = _vsync;
-	m_dedicatedWindow = _dedicatedWindow;
+	m_options = _options;
 	m_lost = false;
 
 	ComPtr<IDXGIFactory2> factory;
@@ -190,7 +256,9 @@ void Device::destroy()
 		m_context->Flush();
 	}
 	m_backBufferView.Reset();
+	_releaseComposition();
 	m_swapChain.Reset();
+	m_pictureSized = false;
 	if (m_context)
 		m_context->Flush();
 	logDebugMessages();
@@ -218,6 +286,7 @@ bool Device::resize(u32 _width, u32 _height)
 	}
 	m_width = _width;
 	m_height = _height;
+	m_firstPresent = true;
 	return _createBackBufferView();
 }
 
@@ -225,8 +294,22 @@ bool Device::present()
 {
 	if (!m_swapChain || m_lost)
 		return false;
-	const UINT flags = (!m_vsync && m_tearing) ? DXGI_PRESENT_ALLOW_TEARING : 0;
-	const HRESULT hr = m_swapChain->Present(m_vsync ? 1 : 0, flags);
+	const UINT interval = m_options.vsync ? 1 : 0;
+	HRESULT hr;
+	if (m_blt) {
+		// As ANGLE does: the first present can not have a dirty rectangle.
+		RECT rect = { 0, 0, static_cast<LONG>(m_width), static_cast<LONG>(m_height) };
+		DXGI_PRESENT_PARAMETERS params = {};
+		if (!m_firstPresent) {
+			params.DirtyRectsCount = 1;
+			params.pDirtyRects = &rect;
+		}
+		hr = m_swapChain->Present1(interval, 0, &params);
+		m_firstPresent = false;
+	} else {
+		const UINT flags = (!m_options.vsync && m_tearing) ? DXGI_PRESENT_ALLOW_TEARING : 0;
+		hr = m_swapChain->Present(interval, flags);
+	}
 	logDebugMessages();
 	if (m_infoQueue && m_blits > m_maxBlits) {
 		m_maxBlits = m_blits;
@@ -246,7 +329,8 @@ bool Device::readPresented(u32 _x, u32 _y, u32 _width, u32 _height, u8 * _dst)
 	if (!m_swapChain)
 		return false;
 	ComPtr<ID3D11Texture2D> buffer;
-	HRESULT hr = m_swapChain->GetBuffer(1, IID_PPV_ARGS(&buffer));
+	// Flip model moves the presented picture to the next buffer. Blt model has only one buffer.
+	HRESULT hr = m_swapChain->GetBuffer(m_blt ? 0 : 1, IID_PPV_ARGS(&buffer));
 	if (FAILED(hr)) {
 		logFailure("GetBuffer", hr);
 		return false;

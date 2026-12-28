@@ -158,6 +158,8 @@ void _loadSettings(Config& config, GlSettings& settings)
 	settings.beginGroup("angle");
 	config.angle.renderer = (Config::AngleRenderer) settings.value("renderer", (int32_t) config.angle.renderer).toInt();
 	config.angle.directComposition = settings.value("directComposition", config.angle.directComposition).toInt();
+	config.angle.flipModel = settings.value("flipModel", config.angle.flipModel).toInt();
+	config.angle.allowTearing = settings.value("allowTearing", config.angle.allowTearing).toInt();
 	config.angle.shadowDelimiter = settings.value("shadowDelimiter", config.angle.shadowDelimiter).toInt();
 	settings.endGroup();
 }
@@ -347,6 +349,8 @@ void writeSettings(Config& config, const char * _strIniFolder)
 		settings.beginGroup("angle");
 		settings.setValue("renderer", config.angle.renderer);
 		settings.setValue("directComposition", config.angle.directComposition);
+		settings.setValue("flipModel", config.angle.flipModel);
+		settings.setValue("allowTearing", config.angle.allowTearing);
 		settings.setValue("shadowDelimiter", config.angle.shadowDelimiter);
 		settings.endGroup();
 
@@ -510,6 +514,8 @@ void saveCustomRomSettings(Config& config, const char * _strIniFolder, const cha
 	settings.beginGroup("angle");
 	WriteCustomSetting(angle, renderer);
 	WriteCustomSetting(angle, directComposition);
+	WriteCustomSetting(angle, flipModel);
+	WriteCustomSetting(angle, allowTearing);
 	WriteCustomSetting(angle, shadowDelimiter);
 	settings.endGroup();
 

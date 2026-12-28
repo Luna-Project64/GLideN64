@@ -206,15 +206,17 @@ struct Config
 	} debug;
 
 	enum AngleRenderer {
-		arDirectX11 = 0,
+		arDirectX11Native = 0,
 		arVulkan = 1,
 		arOpenGL = 2,
-		arDirectX11Native = 3, // Direct3D 11 without ANGLE
+		arDirectX11 = 3,
 	};
 
 	struct {
 		AngleRenderer renderer;
 		u32 directComposition;
+		u32 flipModel;
+		u32 allowTearing;
 		u32 shadowDelimiter;
 	} angle;
 

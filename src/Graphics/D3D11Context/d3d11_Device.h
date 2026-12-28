@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <d3d11_3.h>
 #include <dxgi1_6.h>
+#include <dcomp.h>
 #include <wrl/client.h>
 #include <Types.h>
 
@@ -14,14 +15,27 @@ namespace d3d11 {
 
 	using Microsoft::WRL::ComPtr;
 
+	struct SwapChainOptions
+	{
+		bool vsync = false;
+		// The window holds nothing but the game picture.
+		// Only then can a flip model swap chain be bound to the window itself.
+		bool dedicatedWindow = false;
+		// Use flip model, if the window allows it.
+		// Otherwise use blt model with the same setup as ANGLE has by default.
+		bool flipModel = false;
+		// Present through DirectComposition. This is always flip model and works with any window.
+		bool directComposition = false;
+		// Allow tearing, when flip model is used without vertical sync.
+		bool allowTearing = false;
+	};
+
 	// Owns the D3D11 device, its immediate context and the swap chain.
 	// Shared by the window class, which presents, and by ContextImpl, which draws.
 	class Device
 	{
 	public:
-		// _dedicatedWindow is true when _hWnd holds nothing but the game picture.
-		// Only then can a flip model swap chain be used.
-		bool create(HWND _hWnd, u32 _width, u32 _height, bool _vsync, bool _dedicatedWindow);
+		bool create(HWND _hWnd, u32 _width, u32 _height, const SwapChainOptions & _options);
 		void destroy();
 		bool isCreated() const { return m_context != nullptr; }
 
@@ -33,6 +47,9 @@ namespace d3d11 {
 		ID3D11Device * dev() const { return m_device.Get(); }
 		ID3D11DeviceContext * ctx() const { return m_context.Get(); }
 		ID3D11RenderTargetView * backBufferView() const { return m_backBufferView.Get(); }
+
+		// The back buffer has the size of the picture, not of the client area of the window.
+		bool isPictureSized() const { return m_pictureSized; }
 
 		u32 width() const { return m_width; }
 		u32 height() const { return m_height; }
@@ -58,12 +75,17 @@ namespace d3d11 {
 	private:
 		bool _createDevice(IDXGIFactory2 * _factory);
 		bool _createSwapChain(IDXGIFactory2 * _factory, HWND _hWnd);
+		HRESULT _createCompositionSwapChain(IDXGIFactory2 * _factory, HWND _hWnd, DXGI_SWAP_CHAIN_DESC1 _desc);
+		void _releaseComposition();
 		bool _createBackBufferView();
 		bool _loadCompiler();
 
 		ComPtr<ID3D11Device> m_device;
 		ComPtr<ID3D11DeviceContext> m_context;
 		ComPtr<IDXGISwapChain1> m_swapChain;
+		ComPtr<IDCompositionDevice> m_compositionDevice;
+		ComPtr<IDCompositionTarget> m_compositionTarget;
+		ComPtr<IDCompositionVisual> m_compositionVisual;
 		ComPtr<ID3D11RenderTargetView> m_backBufferView;
 		ComPtr<ID3D11InfoQueue> m_infoQueue;
 
@@ -71,8 +93,10 @@ namespace d3d11 {
 		u32 m_width = 0;
 		u32 m_height = 0;
 		UINT m_swapChainFlags = 0;
-		bool m_vsync = false;
-		bool m_dedicatedWindow = false;
+		SwapChainOptions m_options;
+		bool m_blt = false;
+		bool m_pictureSized = false;
+		bool m_firstPresent = true;
 		bool m_tearing = false;
 		bool m_rov = false;
 		bool m_lost = false;

@@ -28,6 +28,8 @@ void CAngleTab::LoadSettings(bool /*blockCustomSettings*/) {
 	CButton(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE)).SetCheck(config.angle.renderer == Config::arDirectX11Native ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DIRECT3D)).SetCheck(config.angle.renderer == Config::arDirectX11 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).SetCheck((config.angle.directComposition) != 0 ? BST_CHECKED : BST_UNCHECKED);
+	CButton(GetDlgItem(IDC_CHECK_FLIP_MODEL)).SetCheck(config.angle.flipModel != 0 ? BST_CHECKED : BST_UNCHECKED);
+	CButton(GetDlgItem(IDC_CHECK_ALLOW_TEARING)).SetCheck(config.angle.allowTearing != 0 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_ADAPTIVE)).SetCheck(config.generalEmulation.enableFragmentDepthWrite == Config::FragDepthWriteMode::adaptive ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_ENABLED)).SetCheck(config.generalEmulation.enableFragmentDepthWrite == Config::FragDepthWriteMode::enabled ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_DISABLED)).SetCheck(config.generalEmulation.enableFragmentDepthWrite == Config::FragDepthWriteMode::disabled ? BST_CHECKED : BST_UNCHECKED);
@@ -58,6 +60,8 @@ void CAngleTab::SaveSettings() {
 		config.angle.renderer = Config::arDirectX11Native;
 	}
 	config.angle.directComposition = CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).GetCheck() == BST_CHECKED;
+	config.angle.flipModel = CButton(GetDlgItem(IDC_CHECK_FLIP_MODEL)).GetCheck() == BST_CHECKED;
+	config.angle.allowTearing = CButton(GetDlgItem(IDC_CHECK_ALLOW_TEARING)).GetCheck() == BST_CHECKED;
 	if (CButton(GetDlgItem(IDC_RADIO_DEPTH_WRITE_ADAPTIVE)).GetCheck() == BST_CHECKED)
 	{
 		config.generalEmulation.enableFragmentDepthWrite = Config::FragDepthWriteMode::adaptive;

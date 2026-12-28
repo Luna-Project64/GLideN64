@@ -192,9 +192,11 @@ void Config::resetToDefaults()
 #if notyet
 	angle.renderer = arAdaptive;
 #else
-	angle.renderer = arDirectX11;
+	angle.renderer = arDirectX11Native;
 #endif
 	angle.directComposition = 0;
+	angle.flipModel = 0;
+	angle.allowTearing = 0;
 	angle.shadowDelimiter = 120;
 }
 

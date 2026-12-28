@@ -17,10 +17,10 @@ void DisplayWindowD3D11::_getBackBufferSize(u32 & _width, u32 & _height) const
 {
 	_width = m_screenWidth;
 	_height = m_screenHeight + m_heightOffset;
-	if (_getRenderWindow() == hWnd) {
-		// The picture is stretched to the client area, so both must have the same size.
+	if (!d3d11::device().isPictureSized()) {
+		// The back buffer covers the client area, as in ANGLE.
 		RECT rect;
-		if (GetClientRect(hWnd, &rect) && rect.right > 0 && rect.bottom > 0) {
+		if (GetClientRect(_getRenderWindow(), &rect) && rect.right > 0 && rect.bottom > 0) {
 			_width = static_cast<u32>(rect.right);
 			_height = static_cast<u32>(rect.bottom);
 		}
@@ -32,8 +32,17 @@ bool DisplayWindowD3D11::_createDevice()
 	u32 width, height;
 	_getBackBufferSize(width, height);
 	m_deviceLost = false;
-	return d3d11::device().create(_getRenderWindow(), width, height,
-		config.video.verticalSync != 0, _getRenderWindow() != hWnd);
+	d3d11::SwapChainOptions options;
+	options.vsync = config.video.verticalSync != 0;
+	options.dedicatedWindow = _getRenderWindow() != hWnd;
+	options.flipModel = config.angle.flipModel != 0;
+	options.directComposition = config.angle.directComposition != 0;
+	options.allowTearing = config.angle.allowTearing != 0;
+	if (!d3d11::device().create(_getRenderWindow(), width, height, options))
+		return false;
+	// The size depends on the kind of the swap chain, which is known only now.
+	_getBackBufferSize(width, height);
+	return d3d11::device().resize(width, height);
 }
 
 bool DisplayWindowD3D11::_start()
@@ -68,6 +77,16 @@ void DisplayWindowD3D11::_swapBuffers()
 	}
 	// Presentation unbinds the back buffer.
 	d3d11::state().targetsUnbound();
+
+	// Follow the size of the window, as ANGLE does after each swap.
+	if (m_deviceLost || IsIconic(_getRenderWindow()))
+		return;
+	u32 width, height;
+	_getBackBufferSize(width, height);
+	if (width != d3d11::device().width() || height != d3d11::device().height()) {
+		d3d11::state().invalidate();
+		d3d11::device().resize(width, height);
+	}
 }
 
 bool DisplayWindowD3D11::_resizeWindow()

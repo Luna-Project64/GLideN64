@@ -366,18 +366,23 @@ STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_SYSMENU
 EXSTYLE WS_EX_LEFTSCROLLBAR
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    CONTROL         "DirectX 11 [stable, slow]",IDC_RADIO_DIRECT3D,"Button",BS_AUTORADIOBUTTON | WS_GROUP,12,22,177,10
+    CONTROL         "DirectX 11 native [default]",IDC_RADIO_DIRECT3D_NATIVE,
+                    "Button",BS_AUTORADIOBUTTON | WS_GROUP,12,22,213,10
     GROUPBOX        "Renderer",IDC_RENDERER,5,6,236,72
-    CONTROL         "Vulkan [faster, no direct composition]",IDC_RADIO_VULKAN,
-                    "Button",BS_AUTORADIOBUTTON,12,35,135,10
-    CONTROL         "Direct Composition [DirectX only]",IDC_CHECK_DIRECT_COMPOSITION,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,151,121,10
-    CONTROL         "OpenGL [original, machine specific, might require emu restart]",IDC_RADIO_OPENGL,
+    CONTROL         "DirectX 11 via ANGLE [fallback, slower]",IDC_RADIO_DIRECT3D,
+                    "Button",BS_AUTORADIOBUTTON,12,35,213,10
+    CONTROL         "Vulkan via ANGLE [fallback, no direct composition]",IDC_RADIO_VULKAN,
                     "Button",BS_AUTORADIOBUTTON,12,48,213,10
-    CONTROL         "DirectX 11 native [experimental, no ANGLE]",IDC_RADIO_DIRECT3D_NATIVE,
+    CONTROL         "OpenGL [original, machine specific, might require emu restart]",IDC_RADIO_OPENGL,
                     "Button",BS_AUTORADIOBUTTON,12,61,213,10
-    LTEXT           "Shadow Delimiter",IDC_STATIC_SHADOW_DELIM,12,168,56,8
-    EDITTEXT        IDC_EDIT_SHADOW_DELIMITER,72,165,40,14,ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "Direct Composition [DirectX only, always uses flip model]",IDC_CHECK_DIRECT_COMPOSITION,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,151,213,10
+    CONTROL         "Flip model [DirectX native only]",IDC_CHECK_FLIP_MODEL,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,164,213,10
+    CONTROL         "Allow tearing [DirectX native, flip model, no vertical sync]",IDC_CHECK_ALLOW_TEARING,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,11,177,213,10
+    LTEXT           "Shadow Delimiter",IDC_STATIC_SHADOW_DELIM,12,194,56,8
+    EDITTEXT        IDC_EDIT_SHADOW_DELIMITER,72,191,40,14,ES_AUTOHSCROLL | ES_NUMBER
     GROUPBOX        "Depth Fragment Write",IDC_DEPTH_WRITE,6,84,236,59
     CONTROL         "Adaptive (enabled for modern hacks only)",IDC_RADIO_DEPTH_WRITE_ADAPTIVE,
                     "Button",BS_AUTORADIOBUTTON | WS_GROUP,11,98,150,10
