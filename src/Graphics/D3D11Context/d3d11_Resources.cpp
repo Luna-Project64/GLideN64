@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <Log.h>
 #include <Graphics/OpenGLContext/GLFunctions.h>
+#include "d3d11_Blit.h"
 #include "d3d11_Resources.h"
 #include "d3d11_StateCache.h"
 
@@ -29,10 +30,12 @@ void Resources::init()
 		return SUCCEEDED(device().dev()->CheckFormatSupport(_format, &support)) &&
 			(support & D3D11_FORMAT_SUPPORT_SHADER_SAMPLE) != 0;
 	};
+	m_unpackAlignment = 4;
+	if (!device().isCreated())
+		return;
 	m_has5551 = isSupported(DXGI_FORMAT_B5G5R5A1_UNORM);
 	m_has4444 = isSupported(DXGI_FORMAT_B4G4R4A4_UNORM);
 	m_has565 = isSupported(DXGI_FORMAT_B5G6R5_UNORM);
-	m_unpackAlignment = 4;
 }
 
 void Resources::destroy()
@@ -64,8 +67,10 @@ ObjectHandle Resources::createTexture()
 void Resources::deleteTexture(ObjectHandle _name)
 {
 	const u32 handle = u32(_name);
-	if (texture(handle) == nullptr)
+	Texture * pTexture = texture(handle);
+	if (pTexture == nullptr)
 		return;
+	_releaseDepth(*pTexture);
 	state().textureDeleted(handle);
 	for (auto & fbo : m_framebuffers) {
 		if (!fbo)
@@ -185,6 +190,8 @@ bool Resources::createTextureObject(Texture & _texture, bool _renderTarget, cons
 	_texture.dsv.Reset();
 	_texture.dsvReadOnly.Reset();
 	_texture.uav.Reset();
+	if (dev == nullptr)
+		return false;
 
 	const bool depth = _texture.kind == TextureKind::Depth;
 	const bool multisample = _texture.samples > 1;
@@ -264,8 +271,9 @@ Texture * Resources::depthFor(const Framebuffer & _framebuffer)
 	if (depth->width == color->width && depth->height == color->height && depth->samples == color->samples)
 		return depth;
 
+	// It always fits the color texture: init2DTexture() releases the old one.
 	std::unique_ptr<Texture> & own = color->ownDepth;
-	if (!own || own->width != color->width || own->height != color->height || own->samples != color->samples) {
+	if (!own) {
 		own.reset(new Texture);
 		own->kind = TextureKind::Depth;
 		own->format = depth->format;
@@ -278,10 +286,80 @@ Texture * Resources::depthFor(const Framebuffer & _framebuffer)
 	}
 	return own.get();
 }
+
+Texture * Resources::syncDepth(const Framebuffer & _framebuffer, bool _overwrite)
+{
+	Texture * depth = depthFor(_framebuffer);
+	Texture * shared = texture(_framebuffer.depth);
+	if (depth == nullptr || !depth->dsv || !shared->dsv)
+		return depth;
+
+	if (depth == shared) {
+		if (_overwrite)
+			shared->newestDepth = nullptr;
+		else
+			flushDepth(*shared);
+		return depth;
+	}
+
+	if (depth->sharedDepth != shared) {
+		if (depth->sharedDepth != nullptr && depth->sharedDepth->newestDepth == depth)
+			flushDepth(*depth->sharedDepth);
+		depth->sharedDepth = shared;
+		// The shared buffer may be smaller, then the rest must not hide anything.
+		device().ctx()->ClearDepthStencilView(depth->dsv.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+	} else if (depth->sharedWrites == shared->writes) {
+		return depth;
+	}
+
+	// The clear covers only a part of the shared buffer, so keep what others drew there.
+	flushDepth(*shared);
+	if (!_overwrite)
+		blitter().copyDepth(*shared, *depth);
+	depth->sharedWrites = shared->writes;
+	return depth;
+}
+
+void Resources::flushDepth(Texture & _shared)
+{
+	Texture * newest = _shared.newestDepth;
+	if (newest == nullptr)
+		return;
+	_shared.newestDepth = nullptr;
+	blitter().copyDepth(*newest, _shared);
+}
+
+void Resources::depthWritten(Texture & _depth)
+{
+	++_depth.writes;
+	if (Texture * shared = _depth.sharedDepth) {
+		++shared->writes;
+		_depth.sharedWrites = shared->writes;
+		shared->newestDepth = &_depth;
+	}
+}
+
+void Resources::_releaseDepth(Texture & _texture)
+{
+	if (_texture.ownDepth) {
+		Texture * shared = _texture.ownDepth->sharedDepth;
+		if (shared != nullptr && shared->newestDepth == _texture.ownDepth.get())
+			flushDepth(*shared);
+		_texture.ownDepth.reset();
+	}
+	if (_texture.kind == TextureKind::Depth) {
+		for (auto & other : m_textures) {
+			if (other && other->ownDepth && other->ownDepth->sharedDepth == &_texture)
+				other->ownDepth->sharedDepth = nullptr;
+		}
+		_texture.newestDepth = nullptr;
+	}
+}
+
 void Resources::init2DTexture(const Context::InitTextureParams & _params)
 {
 	Texture * pTexture = texture(u32(_params.handle));
-	if (pTexture == nullptr)
+	if (pTexture == nullptr || !device().isCreated())
 		return;
 
 	if (_params.mipMapLevel != 0) {
@@ -300,6 +378,7 @@ void Resources::init2DTexture(const Context::InitTextureParams & _params)
 		return;
 	}
 
+	_releaseDepth(*pTexture);
 	const u32 format = u32(_params.format);
 	UploadFormat upload = { DXGI_FORMAT_R24G8_TYPELESS, convert::Texels::Copy4 };
 	pTexture->kind = format == GL_DEPTH_COMPONENT ? TextureKind::Depth : TextureKind::Color;
@@ -368,6 +447,7 @@ void Resources::initRenderbuffer(const Context::InitRenderbufferParams & _params
 	Texture * pTexture = texture(u32(_params.handle));
 	if (pTexture == nullptr)
 		return;
+	_releaseDepth(*pTexture);
 	pTexture->kind = TextureKind::Depth;
 	pTexture->format = DXGI_FORMAT_R24G8_TYPELESS;
 	pTexture->bytesPerTexel = 4;

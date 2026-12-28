@@ -41,6 +41,14 @@ namespace d3d11 {
 		// Used by a color texture instead of a depth buffer of another size.
 		std::unique_ptr<Texture> ownDepth;
 
+		// For such own depth buffer: the attached buffer, which it stands for,
+		// and the number of writes to the attached buffer, when both had the same content.
+		Texture * sharedDepth = nullptr;
+		u32 sharedWrites = 0;
+
+		// For the attached buffer: own depth buffer of a color texture, which has newer content.
+		Texture * newestDepth = nullptr;
+
 		Texture();
 	};
 
@@ -94,9 +102,20 @@ namespace d3d11 {
 		bool createTextureObject(Texture & _texture, bool _renderTarget, const D3D11_SUBRESOURCE_DATA * _data);
 
 		// The depth buffer to draw to the framebuffer with. OpenGL allows color and depth of different sizes,
-		// Direct3D does not. Then the color texture gets a depth buffer of its own. The core clears depth
-		// when it switches to such buffers, so usually they don't need depth of the attached buffer.
+		// Direct3D does not. Then the color texture gets a depth buffer of its own.
+		// Functions below copy the common part between it and the attached buffer, when the content is needed.
 		Texture * depthFor(const Framebuffer & _framebuffer);
+
+		// The same, but the returned depth buffer has the current content.
+		// With _overwrite the caller is going to clear it, so the content is not copied.
+		// Changes the state of the device context, so call it before the state is applied.
+		Texture * syncDepth(const Framebuffer & _framebuffer, bool _overwrite);
+
+		// Must be called before an attached depth buffer is read or written directly.
+		void flushDepth(Texture & _shared);
+
+		// Must be called for each draw or clear, which writes to a buffer returned by depthFor().
+		void depthWritten(Texture & _depth);
 
 	private:
 		struct UploadFormat {
@@ -106,6 +125,7 @@ namespace d3d11 {
 
 		UploadFormat _uploadFormat(u32 _format, u32 _internalFormat, u32 _dataType) const;
 		UploadFormat _uploadFormatFor(const Texture & _texture, u32 _format, u32 _dataType) const;
+		void _releaseDepth(Texture & _texture);
 		const u8 * _convert(convert::Texels _texels, const void * _data, u32 _width, u32 _height, u32 & _pitch);
 
 		std::vector<std::unique_ptr<Texture>> m_textures;

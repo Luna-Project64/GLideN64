@@ -13,6 +13,8 @@
 
 extern void SaveScreenshot(const char* _folder, const char* _name, int _width, int _height, const unsigned char* _data);
 
+static const u64 deviceRetryInterval = 2000;	// milliseconds
+
 void DisplayWindowD3D11::_getBackBufferSize(u32 & _width, u32 & _height) const
 {
 	_width = m_screenWidth;
@@ -32,6 +34,7 @@ bool DisplayWindowD3D11::_createDevice()
 	u32 width, height;
 	_getBackBufferSize(width, height);
 	m_deviceLost = false;
+	m_createTime = GetTickCount64();
 	d3d11::SwapChainOptions options;
 	options.vsync = config.video.verticalSync != 0;
 	options.dedicatedWindow = _getRenderWindow() != hWnd;
@@ -63,23 +66,28 @@ bool DisplayWindowD3D11::_start()
 void DisplayWindowD3D11::_stop()
 {
 	d3d11::device().destroy();
+	m_deviceLost = false;
 	DisplayWindowWindows::_stop();
 }
 
 void DisplayWindowD3D11::_swapBuffers()
 {
+	if (d3d11::device().isCreated() && !d3d11::device().present())
+		m_deviceLost = true;
+	if (m_deviceLost) {
+		// The device is created again by _resizeWindow(), when no graphics objects are left.
+		// It may fail while the driver restarts, so try again, but not each frame.
+		if (GetTickCount64() - m_createTime >= deviceRetryInterval)
+			restart();
+		return;
+	}
 	if (!d3d11::device().isCreated())
 		return;
-	if (!d3d11::device().present() && !m_deviceLost) {
-		// The device is created again by _resizeWindow(), when no graphics objects are left.
-		m_deviceLost = true;
-		restart();
-	}
 	// Presentation unbinds the back buffer.
 	d3d11::state().targetsUnbound();
 
 	// Follow the size of the window, as ANGLE does after each swap.
-	if (m_deviceLost || IsIconic(_getRenderWindow()))
+	if (IsIconic(_getRenderWindow()))
 		return;
 	u32 width, height;
 	_getBackBufferSize(width, height);
@@ -93,16 +101,19 @@ bool DisplayWindowD3D11::_resizeWindow()
 {
 	if (!DisplayWindowWindows::_resizeWindow())
 		return false;
-	if (!d3d11::device().isCreated())
-		return true;
 
 	if (m_deviceLost) {
 		LOG(LOG_WARNING, "D3D11: the device is lost, create it again\n");
 		gfxContext.destroy();
-		_createDevice();
+		if (!_createDevice()) {
+			LOG(LOG_ERROR, "D3D11: can't create the device again, try later\n");
+			m_deviceLost = true;
+		}
 		gfxContext.init();
 		return true;
 	}
+	if (!d3d11::device().isCreated())
+		return true;
 
 	u32 width, height;
 	_getBackBufferSize(width, height);

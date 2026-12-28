@@ -389,7 +389,8 @@ void Device::logDebugMessages()
 ComPtr<ID3DBlob> Device::compile(const std::string & _source, const char * _target) const
 {
 	ComPtr<ID3DBlob> code, errors;
-	if (m_compileFunc == nullptr)
+	// Without the device there is nothing to create the shader with.
+	if (m_compileFunc == nullptr || !m_device)
 		return code;
 	const pD3DCompile func = reinterpret_cast<pD3DCompile>(m_compileFunc);
 	const HRESULT hr = func(_source.data(), _source.size(), nullptr, nullptr, nullptr, "main", _target,

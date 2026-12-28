@@ -16,7 +16,10 @@ Texture * readTexture(bool _depth)
 	if (fbo == nullptr)
 		return nullptr;
 	Texture * texture = resources().texture(_depth ? fbo->depth : fbo->color);
-	return texture != nullptr && texture->tex ? texture : nullptr;
+	if (texture == nullptr || !texture->tex)
+		return nullptr;
+	resources().flushDepth(*texture);
+	return texture;
 }
 
 /*---------------StagingTexture-------------*/

@@ -16,6 +16,9 @@ namespace d3d11 {
 
 		bool blit(const graphics::Context::BlitFramebuffersParams & _params);
 
+		// Copies the common part of two depth buffers of different sizes.
+		void copyDepth(Texture & _src, Texture & _dst);
+
 		// Returns the texture itself, or its copy with one sample per texel.
 		Texture * resolved(Texture & _texture);
 
@@ -45,6 +48,7 @@ namespace d3d11 {
 		ComPtr<ID3D11PixelShader> m_psColor;
 		ComPtr<ID3D11PixelShader> m_psDepth;
 		ComPtr<ID3D11PixelShader> m_psDepthMS;
+		ComPtr<ID3D11PixelShader> m_psDepthAllSamples;
 		ComPtr<ID3D11SamplerState> m_point;
 		ComPtr<ID3D11SamplerState> m_linear;
 		ComPtr<ID3D11RasterizerState> m_rasterizer;

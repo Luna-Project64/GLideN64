@@ -71,6 +71,7 @@ namespace d3d11 {
 	private:
 		typedef std::array<s32, 4> Rect;
 
+		void _syncDepth();
 		void _applyTargetsAndTextures();
 		void _applyRasterizer(bool _triangles);
 		void _applyBlend();

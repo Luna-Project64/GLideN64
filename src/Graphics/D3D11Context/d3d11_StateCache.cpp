@@ -126,10 +126,10 @@ void StateCache::clearColor(const f32 _color[4])
 void StateCache::clearDepth()
 {
 	if (const Framebuffer * fbo = resources().framebuffer(m_drawFbo)) {
-		Texture * texture = resources().depthFor(*fbo);
+		Texture * texture = resources().syncDepth(*fbo, true);
 		if (texture != nullptr && texture->dsv) {
 			device().ctx()->ClearDepthStencilView(texture->dsv.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-			++texture->writes;
+			resources().depthWritten(*texture);
 		}
 	}
 	m_depthWrite = true;
@@ -144,6 +144,8 @@ bool StateCache::apply(bool _triangles)
 		return false;
 	if (_triangles && m_cull && m_cullMode == GL_FRONT_AND_BACK)
 		return false;
+
+	_syncDepth();
 
 	if (!m_stateValid) {
 		ID3D11DeviceContext * ctx = device().ctx();
@@ -179,6 +181,24 @@ bool StateCache::apply(bool _triangles)
 	return true;
 }
 
+void StateCache::_syncDepth()
+{
+	Resources & res = resources();
+	const Texture * written = nullptr;
+	const Framebuffer * fbo = res.framebuffer(m_drawFbo);
+	if (fbo != nullptr && m_depthTest) {
+		const Texture * depth = res.syncDepth(*fbo, false);
+		if (m_depthWrite)
+			written = depth;
+	}
+	for (const u32 handle : m_textures) {
+		Texture * texture = res.texture(handle);
+		// Reading of the depth buffer, which is being written, is undefined. Don't copy it for each draw.
+		if (texture != nullptr && texture->newestDepth != nullptr && texture->newestDepth != written)
+			res.flushDepth(*texture);
+	}
+}
+
 void StateCache::_applyTargetsAndTextures()
 {
 	ID3D11DeviceContext * ctx = device().ctx();
@@ -200,7 +220,7 @@ void StateCache::_applyTargetsAndTextures()
 		if (depth != res.texture(depthHandle))
 			depthHandle = 0;
 		if (depth != nullptr && m_depthTest && m_depthWrite)
-			++depth->writes;
+			res.depthWritten(*depth);
 	}
 
 	// A texture can't be read while it is written. The exception is

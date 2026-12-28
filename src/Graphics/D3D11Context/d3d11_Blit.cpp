@@ -44,6 +44,14 @@ static const char * blitDepthShaderMS =
 	"  return uTex.Load(int2(floor(tc)), 0);\n"
 	"}\n";
 
+// Runs for each sample, so the target must have as many samples as the source.
+// Texture coordinates have no "sample" modifier, so they still belong to the center of the pixel.
+static const char * blitDepthShaderAllSamples =
+	"Texture2DMS<float> uTex : register(t0);\n"
+	"float main(float4 pos : SV_Position, float2 tc : TEXCOORD0, uint index : SV_SampleIndex) : SV_Depth {\n"
+	"  return uTex.Load(int2(floor(tc)), index);\n"
+	"}\n";
+
 ComPtr<ID3D11PixelShader> Blitter::_createPixelShader(const char * _source) const
 {
 	ComPtr<ID3D11PixelShader> shader;
@@ -61,6 +69,7 @@ bool Blitter::init()
 	m_psColor = _createPixelShader(blitColorShader);
 	m_psDepth = _createPixelShader(blitDepthShader);
 	m_psDepthMS = _createPixelShader(blitDepthShaderMS);
+	m_psDepthAllSamples = _createPixelShader(blitDepthShaderAllSamples);
 
 	D3D11_SAMPLER_DESC sampler = {};
 	sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
@@ -83,7 +92,7 @@ bool Blitter::init()
 	depth.DepthFunc = D3D11_COMPARISON_ALWAYS;
 	dev->CreateDepthStencilState(&depth, &m_depthWrite);
 
-	return m_vs && m_psColor && m_psDepth && m_psDepthMS && m_constants.init();
+	return m_vs && m_psColor && m_psDepth && m_psDepthMS && m_psDepthAllSamples && m_constants.init();
 }
 
 void Blitter::destroy()
@@ -92,6 +101,7 @@ void Blitter::destroy()
 	m_psColor.Reset();
 	m_psDepth.Reset();
 	m_psDepthMS.Reset();
+	m_psDepthAllSamples.Reset();
 	m_point.Reset();
 	m_linear.Reset();
 	m_rasterizer.Reset();
@@ -178,8 +188,12 @@ void Blitter::_draw(Texture & _src, const Target & _dst, const Context::BlitFram
 	ID3D11Buffer * buffer = m_constants.buffer();
 	ID3D11SamplerState * sampler = u32(_params.filter) == GL_LINEAR ? m_linear.Get() : m_point.Get();
 	ID3D11PixelShader * ps = m_psColor.Get();
-	if (_depth)
-		ps = src->samples > 1 ? m_psDepthMS.Get() : m_psDepth.Get();
+	if (_depth) {
+		if (src->samples == 1)
+			ps = m_psDepth.Get();
+		else
+			ps = src->samples == _dst.samples ? m_psDepthAllSamples.Get() : m_psDepthMS.Get();
+	}
 	ctx->VSSetConstantBuffers(7, 1, &buffer);
 	ctx->VSSetShader(m_vs.Get(), nullptr, 0);
 	ctx->PSSetShader(ps, nullptr, 0);
@@ -192,6 +206,29 @@ void Blitter::_draw(Texture & _src, const Target & _dst, const Context::BlitFram
 	ctx->PSSetShaderResources(0, 1, noViews);
 	state().invalidate();
 	drawer().invalidate();
+}
+
+void Blitter::copyDepth(Texture & _src, Texture & _dst)
+{
+	if (!device().isCreated() || !_src.srv || !_dst.dsv)
+		return;
+	device().countBlit();
+
+	Target target;
+	target.dsv = _dst.dsv.Get();
+	target.resource = _dst.tex.Get();
+	target.format = _dst.format;
+	target.width = _dst.width;
+	target.height = _dst.height;
+	target.samples = _dst.samples;
+
+	// Rows of framebuffers go in the order of OpenGL, so the common part starts at the first row.
+	Context::BlitFramebuffersParams params;
+	params.srcX0 = params.srcY0 = params.dstX0 = params.dstY0 = 0;
+	params.srcX1 = params.dstX1 = static_cast<s32>(std::min(_src.width, _dst.width));
+	params.srcY1 = params.dstY1 = static_cast<s32>(std::min(_src.height, _dst.height));
+	params.filter = textureParameters::FILTER_NEAREST;
+	_draw(_src, target, params, true);
 }
 
 bool Blitter::_blit(Texture & _src, const Target & _dst, const Context::BlitFramebuffersParams & _params, bool _depth)
@@ -281,6 +318,8 @@ bool Blitter::blit(const Context::BlitFramebuffersParams & _params)
 		Texture * srcDepth = res.texture(src->depth);
 		Texture * dstDepth = res.texture(dst->depth);
 		if (srcDepth != nullptr && dstDepth != nullptr && srcDepth->tex && dstDepth->tex) {
+			res.flushDepth(*srcDepth);
+			res.flushDepth(*dstDepth);
 			++dstDepth->writes;
 			Target target;
 			target.dsv = dstDepth->dsv.Get();

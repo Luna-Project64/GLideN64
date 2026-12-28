@@ -22,4 +22,5 @@ private:
 	void _getBackBufferSize(u32 & _width, u32 & _height) const;
 
 	bool m_deviceLost = false;
+	u64 m_createTime = 0;	// when creation of the device was tried last, in milliseconds
 };

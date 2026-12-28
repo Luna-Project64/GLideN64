@@ -1,5 +1,6 @@
 #include <Graphics/Parameters.h>
 #include <Graphics/OpenGLContext/GLFunctions.h>
+#include <Config.h>
 #include <Log.h>
 #include "d3d11_Blit.h"
 #include "d3d11_Constants.h"
@@ -70,12 +71,21 @@ ContextImpl::~ContextImpl()
 
 void ContextImpl::init()
 {
-	if (!device().isCreated())
-		return;
 	state().init();
 	resources().init();
-	if (!constants().init() || !drawer().init() || !blitter().init())
-		LOG(LOG_ERROR, "D3D11: initialization failed\n");
+	if (device().isCreated()) {
+		if (!constants().init() || !drawer().init() || !blitter().init())
+			LOG(LOG_ERROR, "D3D11: initialization failed\n");
+		// Shaders use the option, so it must be checked before they are created.
+		if (config.frameBufferEmulation.N64DepthCompare != 0 && !device().supportsRasterizerOrderedViews()) {
+			config.frameBufferEmulation.N64DepthCompare = 0;
+			LOG(LOG_WARNING, "Your GPU does not support rasterizer ordered views, which are needed for N64 Depth Compare.\n");
+		}
+	} else {
+		// The core does not check for errors and calls the context anyway.
+		// Without the device all objects are empty and nothing is drawn.
+		LOG(LOG_ERROR, "D3D11: there is no device, nothing will be drawn\n");
+	}
 	m_initialized = true;
 	resetCombinerProgramBuilder();
 }
@@ -325,12 +335,13 @@ CombinerProgram * ContextImpl::createCombinerProgram(Combiner & _color, Combiner
 
 bool ContextImpl::saveShadersStorage(const Combiners & _combiners)
 {
-	return hlsl::ShaderStorage().saveShadersStorage(_combiners);
+	// Shaders made without the device are empty, don't replace the good cache with them.
+	return device().isCreated() && hlsl::ShaderStorage().saveShadersStorage(_combiners);
 }
 
 bool ContextImpl::loadShadersStorage(Combiners & _combiners)
 {
-	return hlsl::ShaderStorage().loadShadersStorage(_combiners);
+	return device().isCreated() && hlsl::ShaderStorage().loadShadersStorage(_combiners);
 }
 
 ShaderProgram * ContextImpl::createDepthFogShader()
