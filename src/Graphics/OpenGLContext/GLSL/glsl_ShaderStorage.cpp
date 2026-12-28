@@ -37,7 +37,7 @@
 
 using namespace glsl;
 
-#define SHADER_STORAGE_FOLDER_NAME "shaders_v4"
+#define SHADER_STORAGE_FOLDER_NAME "shaders_v5"
 #define SHADER_STORAGE_FOLDER_PREFIX "shaders_v"
 
 static

@@ -2,6 +2,7 @@
 #include <Config.h>
 #include "opengl_Utils.h"
 #include "opengl_GLInfo.h"
+#include <algorithm>
 #include <regex>
 #ifdef EGL
 #include <EGL/egl.h>
@@ -9,6 +10,10 @@
 
 #ifdef OS_ANDROID
 #include <Graphics/OpenGLContext/GraphicBuffer/GraphicBufferWrapper.h>
+#endif
+
+#ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
 #endif
 
 using namespace opengl;
@@ -186,6 +191,14 @@ void GLInfo::init() {
 	        ( (isGLES2 && GraphicBufferWrapper::isSupportAvailable()) || (isGLESX && GraphicBufferWrapper::isPublicSupportAvailable()) ) &&
 		    (renderer != Renderer::PowerVR);
 #endif
+
+	config.texture.maxAnisotropyF = 0.0f;
+	if (config.texture.maxAnisotropy != 0 &&
+		(Utils::isExtensionSupported(*this, "GL_EXT_texture_filter_anisotropic") || Utils::isExtensionSupported(*this, "GL_ARB_texture_filter_anisotropic"))) {
+		GLfloat maxAnisotropy = 1.0f;
+		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAnisotropy);
+		config.texture.maxAnisotropyF = std::min<f32>(static_cast<f32>(config.texture.maxAnisotropy), maxAnisotropy);
+	}
 
 	if (config.frameBufferEmulation.N64DepthCompare != 0) {
 		if (!imageTextures && !ext_fetch) {

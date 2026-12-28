@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <Graphics/Parameters.h>
 #include <Graphics/OpenGLContext/GLFunctions.h>
 #include <Config.h>
@@ -86,6 +87,7 @@ void ContextImpl::init()
 		// Without the device all objects are empty and nothing is drawn.
 		LOG(LOG_ERROR, "D3D11: there is no device, nothing will be drawn\n");
 	}
+	config.texture.maxAnisotropyF = static_cast<f32>(std::min(config.texture.maxAnisotropy, u32(D3D11_REQ_MAXANISOTROPY)));
 	m_initialized = true;
 	resetCombinerProgramBuilder();
 }

@@ -725,12 +725,12 @@ void GraphicsDrawer::_prepareDrawTriangle()
 	if ((m_modifyVertices & MODIFY_XY) != 0)
 		gSP.changed &= ~CHANGED_VIEWPORT;
 
+	m_drawingState = DrawingState::Triangle;
+
 	if (_needUpdateTriangleStates()) {
 		_updateStates(DrawingState::Triangle);
 		RSP.statePreserved = RSP.cmdPreservesState;
 	}
-
-	m_drawingState = DrawingState::Triangle;
 
 	bool bFlatColors = false;
 	if (!RSP.LLE && (gSP.geometryMode & G_LIGHTING) == 0) {
