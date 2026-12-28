@@ -6,6 +6,7 @@
 #include <Config.h>
 #include <PaletteTexture.h>
 #include <ZlutTexture.h>
+#include <Graphics/Context.h>
 #include <Graphics/Parameters.h>
 #include <Graphics/ObjectHandle.h>
 #include <Graphics/ShaderProgram.h>
@@ -549,7 +550,7 @@ namespace glsl {
 			glUniform1i(m_locZlut, int(graphics::textureIndices::ZLUTTex));
 			glUniform1i(m_locTlut, int(graphics::textureIndices::PaletteTex));
 			glUniform1i(m_locDepthImage, 0);
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+			gfxContext.setBlending(graphics::blend::SRC_ALPHA, graphics::blend::ONE_MINUS_SRC_ALPHA);
 			g_paletteTexture.update();
 		}
 

@@ -94,6 +94,9 @@ void ContextImpl::destroy()
 	m_combinerProgramBuilder.reset();
 
 	m_cachedFunctions.reset();
+
+	m_depthAttachments.clear();
+	m_depthWrites.clear();
 }
 
 void ContextImpl::setClampMode(graphics::ClampMode _mode)
@@ -196,6 +199,7 @@ void ContextImpl::clearDepthBuffer()
 
 	depthMask->setDepthMask(true);
 	glClear(GL_DEPTH_BUFFER_BIT);
+	_onDepthWrite(m_cachedFunctions->getCachedBindFramebuffer()->getDrawFramebuffer());
 
 	enableScissor->enable(true);
 }
@@ -289,6 +293,32 @@ void ContextImpl::textureBarrier()
 		glTextureBarrierNV();
 }
 
+u32 ContextImpl::getFramebufferWriteCount(graphics::ObjectHandle _framebuffer, bool _depth) const
+{
+	if (!_depth)
+		return 0;
+
+	const auto attachment = m_depthAttachments.find(u32(_framebuffer));
+	if (attachment == m_depthAttachments.end())
+		return 0;
+
+	const auto writes = m_depthWrites.find(attachment->second);
+	return writes != m_depthWrites.end() ? writes->second : 0;
+}
+
+void ContextImpl::_onDepthWrite(graphics::ObjectHandle _framebuffer)
+{
+	const auto attachment = m_depthAttachments.find(u32(_framebuffer));
+	if (attachment != m_depthAttachments.end())
+		++m_depthWrites[attachment->second];
+}
+
+void ContextImpl::_onDraw()
+{
+	if (m_cachedFunctions->getCachedDepthMask()->isEnabled() && m_cachedFunctions->getCachedEnable(graphics::enable::DEPTH_TEST)->get() != 0)
+		_onDepthWrite(m_cachedFunctions->getCachedBindFramebuffer()->getDrawFramebuffer());
+}
+
 /*---------------Framebuffer-------------*/
 
 graphics::FramebufferTextureFormats * ContextImpl::getFramebufferTextureFormats()
@@ -306,7 +336,8 @@ void ContextImpl::deleteFramebuffer(graphics::ObjectHandle _name)
 	u32 fbo(_name);
 	if (fbo != 0) {
 		glDeleteFramebuffers(1, &fbo);
-		m_cachedFunctions->getCachedBindFramebuffer()->reset();
+		m_cachedFunctions->getCachedBindFramebuffer()->onDelete(_name);
+		m_depthAttachments.erase(fbo);
 	}
 }
 
@@ -316,6 +347,7 @@ void ContextImpl::bindFramebuffer(graphics::BufferTargetParam _target, graphics:
 		CachedDepthMask * depthMask = m_cachedFunctions->getCachedDepthMask();
 		depthMask->setDepthMask(true);
 		glClear(GL_DEPTH_BUFFER_BIT);
+		_onDepthWrite(m_cachedFunctions->getCachedBindFramebuffer()->getDrawFramebuffer());
 	}
 	m_cachedFunctions->getCachedBindFramebuffer()->bind(_target, _name);
 }
@@ -333,11 +365,19 @@ void ContextImpl::initRenderbuffer(const graphics::Context::InitRenderbufferPara
 void ContextImpl::addFrameBufferRenderTarget(const graphics::Context::FrameBufferRenderTarget & _params)
 {
 	m_addFramebufferRenderTarget->addFrameBufferRenderTarget(_params);
+
+	if (_params.attachment == graphics::bufferAttachment::DEPTH_ATTACHMENT)
+		m_depthAttachments[u32(_params.bufferHandle)] = u32(_params.textureHandle);
 }
 
 bool ContextImpl::blitFramebuffers(const graphics::Context::BlitFramebuffersParams & _params)
 {
-	return m_blitFramebuffers->blitFramebuffers(_params);
+	const bool res = m_blitFramebuffers->blitFramebuffers(_params);
+
+	if ((u32(_params.mask) & GL_DEPTH_BUFFER_BIT) != 0)
+		_onDepthWrite(_params.drawBuffer);
+
+	return res;
 }
 
 void ContextImpl::setDrawBuffers(u32 _num)
@@ -455,16 +495,19 @@ void ContextImpl::resetShaderProgram()
 void ContextImpl::drawTriangles(const graphics::Context::DrawTriangleParameters & _params)
 {
 	m_graphicsDrawer->drawTriangles(_params);
+	_onDraw();
 }
 
 void ContextImpl::drawRects(const graphics::Context::DrawRectParameters & _params)
 {
 	m_graphicsDrawer->drawRects(_params);
+	_onDraw();
 }
 
 void ContextImpl::drawLine(f32 _width, SPVertex * _vertices)
 {
 	m_graphicsDrawer->drawLine(_width, _vertices);
+	_onDraw();
 }
 
 

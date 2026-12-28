@@ -40,6 +40,22 @@ u32 CachedEnable::get()
 	return u32(m_cached);
 }
 
+/*---------------CachedBindFramebuffer-------------*/
+
+void CachedBindFramebuffer::bind(Parameter _target, ObjectHandle _name)
+{
+	CachedBind::bind(_target, _name);
+	if (GLenum(_target) != GL_READ_FRAMEBUFFER)
+		m_drawFramebuffer = _name;
+}
+
+void CachedBindFramebuffer::onDelete(ObjectHandle _name)
+{
+	reset();
+	if (m_drawFramebuffer == _name)
+		m_drawFramebuffer = ObjectHandle::null;
+}
+
 /*---------------CachedBindTexture-------------*/
 
 void CachedBindTexture::bind(Parameter _tmuIndex, Parameter _target, ObjectHandle _name)

@@ -923,7 +923,7 @@ public:
 
 	void update(bool _force) override
 	{
-		for (u32 i = 0; i <= gSP.numLights; ++i) {
+		for (u32 i = 0; i <= gSP.numLights && i < 8; ++i) {
 			uLightDirection[i].set(gSP.lights.xyz[i].vec(), _force);
 			uLightColor[i].set(gSP.lights.rgb[i].vec(), _force);
 		}
@@ -994,7 +994,8 @@ void CombinerProgramUniformFactory::buildUniforms(GLuint _program,
 
 	_uniforms.emplace_back(new UAlphaTestInfo(_program));
 
-	if ((config.generalEmulation.hacks & hack_RE2) != 0 && DepthFragmentWrite)
+	if ((config.generalEmulation.hacks & hack_RE2) != 0 &&
+		(DepthFragmentWrite || config.frameBufferEmulation.N64DepthCompare != 0))
 		_uniforms.emplace_back(new UZLutTexture(_program));
 
 	if (config.frameBufferEmulation.N64DepthCompare != 0)

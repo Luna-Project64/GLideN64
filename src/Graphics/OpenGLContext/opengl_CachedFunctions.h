@@ -125,7 +125,21 @@ namespace opengl {
 		Bind m_bind;
 	};
 
-	typedef CachedBind<decltype(GET_GL_FUNCTION(glBindFramebuffer))> CachedBindFramebuffer;
+	class CachedBindFramebuffer : public CachedBind<decltype(GET_GL_FUNCTION(glBindFramebuffer))>
+	{
+	public:
+		using CachedBind::CachedBind;
+
+		void bind(graphics::Parameter _target, graphics::ObjectHandle _name);
+
+		// Must be called when the framebuffer is deleted. OpenGL unbinds it.
+		void onDelete(graphics::ObjectHandle _name);
+
+		graphics::ObjectHandle getDrawFramebuffer() const { return m_drawFramebuffer; }
+
+	private:
+		graphics::ObjectHandle m_drawFramebuffer;
+	};
 
 	typedef CachedBind<decltype(GET_GL_FUNCTION(glBindRenderbuffer))> CachedBindRenderbuffer;
 
@@ -147,6 +161,8 @@ namespace opengl {
 	{
 	public:
 		void setDepthMask(bool _enable);
+
+		bool isEnabled() const { return u32(m_cached) != 0; }
 	};
 
 	class CachedDepthCompare : public Cached1<graphics::Parameter>

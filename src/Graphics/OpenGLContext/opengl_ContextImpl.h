@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <unordered_map>
 #include <Graphics/ContextImpl.h>
 #include "opengl_TextureManipulationObjectFactory.h"
 #include "opengl_BufferManipulationObjectFactory.h"
@@ -78,6 +79,8 @@ namespace opengl {
 
 		void textureBarrier() override;
 
+		u32 getFramebufferWriteCount(graphics::ObjectHandle _framebuffer, bool _depth) const override;
+
 		/*---------------Framebuffer-------------*/
 
 		graphics::FramebufferTextureFormats * getFramebufferTextureFormats() override;
@@ -149,6 +152,12 @@ namespace opengl {
 		bool isFramebufferError() const override;
 
 	private:
+		void _onDraw();
+		void _onDepthWrite(graphics::ObjectHandle _framebuffer);
+
+		std::unordered_map<u32, u32> m_depthAttachments;
+		std::unordered_map<u32, u32> m_depthWrites;
+
 		std::unique_ptr<CachedFunctions> m_cachedFunctions;
 		std::unique_ptr<Create2DTexture> m_createTexture;
 		std::unique_ptr<Init2DTexture> m_init2DTexture;
