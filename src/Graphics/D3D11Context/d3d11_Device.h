@@ -66,8 +66,11 @@ namespace d3d11 {
 		// With the debug layer the log shows the largest number of blits per frame.
 		void countBlit() { ++m_blits; }
 
-		// Compiles HLSL source. Errors go to the log.
-		ComPtr<ID3DBlob> compile(const std::string & _source, const char * _target) const;
+		D3D_FEATURE_LEVEL featureLevel() const { return m_featureLevel; }
+
+		// Compiles HLSL source. _stage is "vs" or "ps", the shader model depends on the device.
+		// Errors go to the log.
+		ComPtr<ID3DBlob> compile(const std::string & _source, const char * _stage) const;
 
 		// Identifies the version of the shader compiler, for the shader cache.
 		u32 compilerVersion() const { return m_compilerVersion; }
@@ -89,6 +92,7 @@ namespace d3d11 {
 		ComPtr<ID3D11RenderTargetView> m_backBufferView;
 		ComPtr<ID3D11InfoQueue> m_infoQueue;
 
+		D3D_FEATURE_LEVEL m_featureLevel = D3D_FEATURE_LEVEL_11_0;
 		HWND m_hWnd = nullptr;
 		u32 m_width = 0;
 		u32 m_height = 0;
@@ -109,6 +113,10 @@ namespace d3d11 {
 	};
 
 	Device & device();
+
+	// Returns false when no GPU can run this backend.
+	// It needs feature level 10.1, or 11.0 with frame buffer emulation.
+	bool isSupported(bool _frameBufferEmulation);
 
 	void logFailure(const char * _what, HRESULT _hr);
 }

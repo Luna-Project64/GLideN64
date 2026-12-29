@@ -55,7 +55,7 @@ static const char * blitDepthShaderAllSamples =
 ComPtr<ID3D11PixelShader> Blitter::_createPixelShader(const char * _source) const
 {
 	ComPtr<ID3D11PixelShader> shader;
-	if (ComPtr<ID3DBlob> code = device().compile(_source, "ps_5_0"))
+	if (ComPtr<ID3DBlob> code = device().compile(_source, "ps"))
 		device().dev()->CreatePixelShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, &shader);
 	return shader;
 }
@@ -64,7 +64,7 @@ bool Blitter::init()
 {
 	ID3D11Device * dev = device().dev();
 
-	if (ComPtr<ID3DBlob> code = device().compile(std::string(blitConstantsHlsl) + blitVertexShader, "vs_5_0"))
+	if (ComPtr<ID3DBlob> code = device().compile(std::string(blitConstantsHlsl) + blitVertexShader, "vs"))
 		dev->CreateVertexShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, &m_vs);
 	m_psColor = _createPixelShader(blitColorShader);
 	m_psDepth = _createPixelShader(blitDepthShader);

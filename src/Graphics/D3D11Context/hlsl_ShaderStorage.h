@@ -16,7 +16,7 @@ namespace hlsl {
 		bool _loadFromCombinerKeys(graphics::Combiners & _combiners) const;
 		bool _loadShaders(graphics::Combiners & _combiners) const;
 
-		static const u32 m_formatVersion = 0x01U;
+		static const u32 m_formatVersion = 0x02U;
 		static const u32 m_keysFormatVersion = 0x04;
 	};
 

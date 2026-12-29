@@ -69,6 +69,7 @@ struct StorageHeader
 	u32 optionsBits;
 	u32 generatorVersion;
 	u32 compilerVersion;
+	u32 featureLevel;
 };
 
 static
@@ -77,7 +78,8 @@ StorageHeader currentHeader(u32 _formatVersion)
 	return { _formatVersion,
 		graphics::CombinerProgram::getShaderCombinerOptionsBits(),
 		CombinerProgramBuilder::generatorVersion,
-		d3d11::device().compilerVersion() };
+		d3d11::device().compilerVersion(),
+		static_cast<u32>(d3d11::device().featureLevel()) };
 }
 
 class LoadProgress

@@ -6,6 +6,10 @@
 #include "../PluginAPI.h"
 #include "../GLideNUI/GLideNUI.h"
 #include <DisplayWindow.h>
+#ifndef DOWS
+#include <Log.h>
+#include <Graphics/D3D11Context/d3d11_Device.h>
+#endif
 
 
 Config config;
@@ -30,6 +34,17 @@ void Config_LoadConfig()
 	if (config.generalEmulation.enableCustomSettings != 0)
 		LoadCustomRomSettings(&config, strIniFolderPath, RSP.romname);
 	config.validate();
+
+#ifndef DOWS
+	if (config.angle.renderer == Config::arDirectX11Native && !d3d11::isSupported(config.frameBufferEmulation.enable != 0)) {
+		// ANGLE also works on GPUs with feature level 10.0.
+		// Not a part of validate(), because its result may be saved to the settings.
+		LOG(LOG_WARNING, "D3D11: native DirectX 11 is not supported, use another renderer\n");
+		config.angle.renderer = Config::arDirectX11;
+		// Frame buffer emulation may need yet another renderer.
+		config.validate();
+	}
+#endif
 
 	DisplayWindow::reset();
 }

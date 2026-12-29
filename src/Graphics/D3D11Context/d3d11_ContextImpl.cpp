@@ -223,7 +223,9 @@ s32 ContextImpl::getTextureUnpackAlignment() const
 
 s32 ContextImpl::getMaxTextureSize() const
 {
-	return D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION;
+	return device().featureLevel() >= D3D_FEATURE_LEVEL_11_0
+		? D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION
+		: D3D10_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 }
 
 void ContextImpl::bindImageTexture(const Context::BindImageTextureParameters & _params)

@@ -240,8 +240,10 @@ bool Resources::createTextureObject(Texture & _texture, bool _renderTarget, cons
 		hr = dev->CreateDepthStencilView(_texture.tex.Get(), &dsvDesc, &_texture.dsv);
 		if (FAILED(hr))
 			logFailure("CreateDepthStencilView", hr);
-		dsvDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
-		dev->CreateDepthStencilView(_texture.tex.Get(), &dsvDesc, &_texture.dsvReadOnly);
+		if (device().featureLevel() >= D3D_FEATURE_LEVEL_11_0) {
+			dsvDesc.Flags = D3D11_DSV_READ_ONLY_DEPTH | D3D11_DSV_READ_ONLY_STENCIL;
+			dev->CreateDepthStencilView(_texture.tex.Get(), &dsvDesc, &_texture.dsvReadOnly);
+		}
 		if (_texture.dsv)
 			device().ctx()->ClearDepthStencilView(_texture.dsv.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 	} else if (_renderTarget) {

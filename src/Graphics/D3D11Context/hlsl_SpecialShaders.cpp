@@ -211,7 +211,7 @@ namespace hlsl {
 			: m_vertexShader(_vertexShaders.get(true, true))
 		{
 			const std::string source = std::string(d3d11::Constants::hlsl()) + CombinerProgramBuilder::interpolants() + _pixelShader;
-			if (d3d11::ComPtr<ID3DBlob> code = d3d11::device().compile(source, "ps_5_0")) {
+			if (d3d11::ComPtr<ID3DBlob> code = d3d11::device().compile(source, "ps")) {
 				const HRESULT hr = d3d11::device().dev()->CreatePixelShader(code->GetBufferPointer(), code->GetBufferSize(),
 					nullptr, &m_pixelShader);
 				if (FAILED(hr))

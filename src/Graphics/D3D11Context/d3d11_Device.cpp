@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstdlib>
+#include <initializer_list>
 #include <vector>
 #include <d3dcompiler.h>
 #include <Log.h>
@@ -25,30 +26,72 @@ static bool isDebugLayerRequested()
 	return value != nullptr && value[0] == '1';
 }
 
-static ComPtr<IDXGIAdapter1> getFastestAdapter(IDXGIFactory2 * _factory)
+// The fastest adapter goes first.
+static std::vector<ComPtr<IDXGIAdapter1>> getAdapters(IDXGIFactory2 * _factory)
 {
-	ComPtr<IDXGIAdapter1> adapter;
+	std::vector<ComPtr<IDXGIAdapter1>> adapters;
 	ComPtr<IDXGIFactory6> factory6;
-	if (SUCCEEDED(_factory->QueryInterface(IID_PPV_ARGS(&factory6))))
-		factory6->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter));
-	return adapter;
+	_factory->QueryInterface(IID_PPV_ARGS(&factory6));
+	for (UINT i = 0;; ++i) {
+		ComPtr<IDXGIAdapter1> adapter;
+		const HRESULT hr = factory6
+			? factory6->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))
+			: _factory->EnumAdapters1(i, &adapter);
+		if (FAILED(hr))
+			break;
+		// Windows always lists its software renderer, which is too slow to play.
+		DXGI_ADAPTER_DESC1 desc = {};
+		if (SUCCEEDED(adapter->GetDesc1(&desc)) && (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0)
+			continue;
+		adapters.push_back(adapter);
+	}
+	return adapters;
+}
+
+static HRESULT createBestDevice(IDXGIFactory2 * _factory, UINT _flags, ID3D11Device ** _device,
+	D3D_FEATURE_LEVEL * _level, ID3D11DeviceContext ** _context)
+{
+	const std::vector<ComPtr<IDXGIAdapter1>> adapters = getAdapters(_factory);
+	HRESULT hr = DXGI_ERROR_NOT_FOUND;
+	const auto tryLevels = [&](std::initializer_list<D3D_FEATURE_LEVEL> _levels) {
+		for (const auto & adapter : adapters) {
+			hr = D3D11CreateDevice(adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr, _flags,
+				_levels.begin(), static_cast<UINT>(_levels.size()), D3D11_SDK_VERSION, _device, _level, _context);
+			if (SUCCEEDED(hr))
+				return true;
+		}
+		return false;
+	};
+	// Any adapter with level 11 is better than a preferred one without it.
+	// The runtime fails with E_INVALIDARG, if it does not know level 11.1, so try without it too.
+	if (!tryLevels({ D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 }) && !tryLevels({ D3D_FEATURE_LEVEL_11_0 }))
+		tryLevels({ D3D_FEATURE_LEVEL_10_1 });
+	return hr;
+}
+
+bool isSupported(bool _frameBufferEmulation)
+{
+	// A failure is not remembered: it may be temporary, while the driver restarts.
+	static D3D_FEATURE_LEVEL level = {};
+	if (level == 0) {
+		ComPtr<IDXGIFactory2> factory;
+		HRESULT hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
+		if (SUCCEEDED(hr))
+			hr = createBestDevice(factory.Get(), 0, nullptr, &level, nullptr);
+		if (FAILED(hr)) {
+			logFailure("Check for feature level 10.1", hr);
+			level = {};
+			return false;
+		}
+	}
+	// Level 10.1 has no read-only depth views, so shaders can't read the depth buffer in use.
+	return level >= (_frameBufferEmulation ? D3D_FEATURE_LEVEL_11_0 : D3D_FEATURE_LEVEL_10_1);
 }
 
 bool Device::_createDevice(IDXGIFactory2 * _factory)
 {
-	const D3D_FEATURE_LEVEL levels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
-	ComPtr<IDXGIAdapter1> adapter = getFastestAdapter(_factory);
-	const D3D_DRIVER_TYPE driverType = adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;
-
 	auto tryCreate = [&](UINT _flags) {
-		HRESULT hr = D3D11CreateDevice(adapter.Get(), driverType, nullptr, _flags, levels, 2,
-			D3D11_SDK_VERSION, &m_device, nullptr, &m_context);
-		if (hr == E_INVALIDARG) {
-			// The runtime does not know feature level 11.1.
-			hr = D3D11CreateDevice(adapter.Get(), driverType, nullptr, _flags, levels + 1, 1,
-				D3D11_SDK_VERSION, &m_device, nullptr, &m_context);
-		}
-		return hr;
+		return createBestDevice(_factory, _flags, &m_device, &m_featureLevel, &m_context);
 	};
 
 	HRESULT hr = E_FAIL;
@@ -386,14 +429,15 @@ void Device::logDebugMessages()
 	m_infoQueue->ClearStoredMessages();
 }
 
-ComPtr<ID3DBlob> Device::compile(const std::string & _source, const char * _target) const
+ComPtr<ID3DBlob> Device::compile(const std::string & _source, const char * _stage) const
 {
+	const std::string target = std::string(_stage) + (m_featureLevel >= D3D_FEATURE_LEVEL_11_0 ? "_5_0" : "_4_1");
 	ComPtr<ID3DBlob> code, errors;
 	// Without the device there is nothing to create the shader with.
 	if (m_compileFunc == nullptr || !m_device)
 		return code;
 	const pD3DCompile func = reinterpret_cast<pD3DCompile>(m_compileFunc);
-	const HRESULT hr = func(_source.data(), _source.size(), nullptr, nullptr, nullptr, "main", _target,
+	const HRESULT hr = func(_source.data(), _source.size(), nullptr, nullptr, nullptr, "main", target.c_str(),
 		D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors);
 	if (FAILED(hr)) {
 		LOG(LOG_ERROR, "D3D11: shader compilation error:\n%s\n",

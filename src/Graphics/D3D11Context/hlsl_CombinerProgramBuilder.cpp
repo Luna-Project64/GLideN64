@@ -1178,7 +1178,7 @@ VertexShaders::VertexShaders()
 	for (int rect = 0; rect < 2; ++rect) {
 		for (int textured = 0; textured < 2; ++textured) {
 			const std::string source = rect != 0 ? vertexShaderRect(textured != 0) : vertexShaderTriangle(textured != 0);
-			ComPtr<ID3DBlob> code = d3d11::device().compile(source, "vs_5_0");
+			ComPtr<ID3DBlob> code = d3d11::device().compile(source, "vs");
 			if (!code)
 				continue;
 			Shader & shader = m_shaders[rect][textured];
@@ -1252,7 +1252,7 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
 
 	// If compilation fails, make a program, which draws nothing. The error is in the log.
 	std::vector<char> code;
-	if (ComPtr<ID3DBlob> blob = d3d11::device().compile(strPixelShader, "ps_5_0")) {
+	if (ComPtr<ID3DBlob> blob = d3d11::device().compile(strPixelShader, "ps")) {
 		const char * data = static_cast<const char *>(blob->GetBufferPointer());
 		code.assign(data, data + blob->GetBufferSize());
 	}
