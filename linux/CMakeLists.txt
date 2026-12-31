@@ -1,60 +1,16 @@
 cmake_minimum_required(VERSION 3.24)
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 set(CMAKE_C_COMPILER "clang" CACHE STRING "C compiler" FORCE)
 set(CMAKE_CXX_COMPILER "clang++" CACHE STRING "C++ compiler" FORCE)
-
-# set (CMAKE_C_FLAGS "" CACHE STRING "C flags" FORCE)
-# set (CMAKE_CXX_FLAGS "" CACHE STRING "C++ flags" FORCE)
-
 project(GLideN64 LANGUAGES C CXX)
 
-set(CMAKE_C_STANDARD 99)
+set(DOWS "${CMAKE_SOURCE_DIR}/dows-release" CACHE PATH "SDK of dows")
+include(${DOWS}/cmake/dows.cmake)
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-
-set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
-set(CMAKE_INSTALL_RPATH "$ORIGIN/../../rt")
-set(CMAKE_BUILD_RPATH "$ORIGIN/../../rt")
-set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
-
-# Optional: keep the source tree clean by using an out-of-source build.
-if("${CMAKE_SOURCE_DIR}" STREQUAL "${CMAKE_BINARY_DIR}")
-    message(WARNING "In-source build detected. It is recommended to build in a separate directory.")
-endif()
 
 # Root of the GLideN64 source tree (one level up from linux/).
 get_filename_component(SRC_ROOT ${CMAKE_SOURCE_DIR}/.. ABSOLUTE)
 set(SRC_DIR ${SRC_ROOT}/src)
-
-# Windows-compatibility environment (headers + import libraries) used to
-# build the Windows flavor of the plugin (as in projects/msvc/GLideN64.sln)
-# natively on Linux.
-set(DOWS ${CMAKE_SOURCE_DIR}/dows-release)
-
-add_compile_options(
-    -mssse3
-    -fms-extensions
-    -ivfsoverlay ${CMAKE_SOURCE_DIR}/dows-release/win.yaml
-    -include ${CMAKE_SOURCE_DIR}/portability.h
-    -Wall -Wextra
-    -Wno-missing-field-initializers
-    -Wno-empty-body
-    -Wno-unused-parameter
-    -ffast-math
-    -ggdb
-    "SHELL:-Xclang -target-feature -Xclang +fsrm"
-    "SHELL:-mllvm -x86-use-fsrm-for-memcpy"
-#    -fsanitize=address
-)
-#add_link_options(-fsanitize=address)
-
-# TODO: enable LTO for Release when ready.
-# add_compile_options($<$<CONFIG:Release>:-flto=thin>)
 
 # ---------------------------------------------------------------------------
 # Generated Revision.h (normally produced by src/getRevision.sh)
@@ -74,7 +30,7 @@ file(CONFIGURE OUTPUT ${REVISION_HEADER} NEWLINE_STYLE UNIX @ONLY CONTENT
     "#define PLUGIN_REVISION ${GLIDEN64_REVISION}\n#define PLUGIN_REVISION_W L${GLIDEN64_REVISION}\n")
 message(STATUS "GLideN64 revision: ${GLIDEN64_REVISION}")
 
-set(GLIDEN64_SOURCES
+add_library(GLideN64 SHARED
     # core
     ${SRC_DIR}/BufferCopy/ColorBufferToRDRAM.cpp
     ${SRC_DIR}/BufferCopy/DepthBufferToRDRAM.cpp
@@ -241,70 +197,38 @@ set(GLIDEN64_SOURCES
     ${SRC_DIR}/GLideNUI-wtl/util/util.cpp
 )
 
-set(GLIDE64_RC_DIR ${SRC_DIR}/GLideNUI-wtl)
-set(GLIDE64_RC ${GLIDE64_RC_DIR}/GLideNUI.rc)
-set(GLIDE64_RES ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/GLideN64.res)
-
-add_custom_command(
-    OUTPUT ${GLIDE64_RES}
-    COMMAND env ASAN_OPTIONS=detect_leaks=0 ${DOWS}/wrc
-        -I${GLIDE64_RC_DIR}
-        -I${DOWS}/include
-        -I${DOWS}/idl
-        -o ${GLIDE64_RES}
-        ${GLIDE64_RC}
-    DEPENDS ${GLIDE64_RC} ${GLIDE64_RC_DIR}/resource.h
-    WORKING_DIRECTORY ${GLIDE64_RC_DIR}
-    COMMENT "Compiling GLideNUI.rc with wrc"
-    VERBATIM
+target_compile_options(GLideN64 PRIVATE
+    -include ${CMAKE_SOURCE_DIR}/portability.h
+    -Wall -Wextra
+    -Wno-missing-field-initializers
+    -Wno-empty-body
+    -Wno-unused-parameter
+    -ffast-math
 )
-add_custom_target(gliden64_res ALL DEPENDS ${GLIDE64_RES})
-
-add_library(GLideN64 SHARED ${GLIDEN64_SOURCES})
-add_dependencies(GLideN64 gliden64_res)
-
 target_compile_definitions(GLideN64 PRIVATE
-    DOWS __WINESRC__ WINE_UNICODE_NATIVE WINE_UNIX_LIB _M_X64 WIN64
-    UNICODE _UNICODE _USRDLL NOMINMAX
+    WIN64 UNICODE _UNICODE _USRDLL NOMINMAX
     OS_WINDOWS __MSC__
     TXFILTER_LIB WTL_UI
-    WINVER=0x0600 _WIN32_WINNT=0x0600 _WIN32_IE=0x0600 _RICHEDIT_VER=0x0300
-    _CRT_SECURE_NO_WARNINGS _WCTYPE_T_DEFINED _WCHAR_T_DEFINED _ATL_NO_DOCHOSTUIHANDLER
-    $<$<CONFIG:Release>:NDEBUG>
 )
-
 target_include_directories(GLideN64 PRIVATE
-    /dows
     ${SRC_DIR}
     ${SRC_DIR}/inc
     ${SRC_DIR}/inc/freetype/include
     ${SRC_DIR}/osal
     ${SRC_DIR}/GLideNHQ
     ${SRC_DIR}/GLideNUI-wtl/WTL
-    ${DOWS}/include
-    ${DOWS}/idl
-    ${DOWS}/include/atl
 )
 
 find_package(OpenGL REQUIRED)
-
+find_package(PNG REQUIRED)
+target_include_directories(GLideN64 PRIVATE ${PNG_INCLUDE_DIRS})
+if(APPLE)
+    target_link_libraries(GLideN64 PRIVATE z)
+endif()
 target_link_libraries(GLideN64 PRIVATE
-    ${DOWS}/lib/libdows.so
-    ${DOWS}/lib/libgdi32.so
-    ${DOWS}/lib/libuser32.so
-    ${DOWS}/lib/libwin32u.so
-    ${DOWS}/lib/libcomctl32.so
-    ${DOWS}/lib/libcombase.so
-    ${DOWS}/lib/libcoml2.so
-    ${DOWS}/lib/libimm32.so
-    ${DOWS}/lib/libuxtheme.so
-    ${DOWS}/lib/libopengl32.so
-    ${DOWS}/libatl.a
-    freetype
-    pthread
-    dl
-    m
+    dows::dows dows::gdi32 dows::user32 dows::win32u dows::comctl32 dows::combase
+    dows::coml2 dows::imm32 dows::uxtheme dows::opengl32 dows::atl dows::freetype
+    pthread dl m
 )
 
-target_link_options(GLideN64 PRIVATE
-    "-Wl,--version-script=${CMAKE_SOURCE_DIR}/gliden64.sym")
+dows_target(GLideN64 FSRM SYM gliden64.sym RC ${SRC_DIR}/GLideNUI-wtl/GLideNUI.rc)
