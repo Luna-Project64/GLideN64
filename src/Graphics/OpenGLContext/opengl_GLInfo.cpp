@@ -197,7 +197,7 @@ void GLInfo::init() {
 		GLint maxColorSamples = 0, maxDepthSamples = 0;
 		glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxColorSamples);
 		glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxDepthSamples);
-		const GLint maxSamples = std::min(maxColorSamples, maxDepthSamples);
+		const GLint maxSamples = std::min<GLint>(maxColorSamples, maxDepthSamples);
 		if (maxSamples > 0)
 			config.video.multisampling = std::min<u32>(config.video.multisampling, maxSamples);
 	}
