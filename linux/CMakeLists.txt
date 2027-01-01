@@ -223,7 +223,27 @@ find_package(OpenGL REQUIRED)
 find_package(PNG REQUIRED)
 target_include_directories(GLideN64 PRIVATE ${PNG_INCLUDE_DIRS})
 if(APPLE)
-    target_link_libraries(GLideN64 PRIVATE z)
+    target_sources(GLideN64 PRIVATE
+        ${SRC_DIR}/Graphics/NativeCommon/native_Constants.cpp
+        ${SRC_DIR}/Graphics/NativeCommon/native_UniformFactory.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Api.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Blit.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Commands.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_ContextImpl.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Device.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_DisplayWindow.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Drawer.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Program.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Readback.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_Resources.cpp
+        ${SRC_DIR}/Graphics/MetalContext/metal_StateCache.cpp
+        ${SRC_DIR}/Graphics/MetalContext/msl_CombinerProgramBuilder.cpp
+        ${SRC_DIR}/Graphics/MetalContext/msl_CombinerProgramImpl.cpp
+        ${SRC_DIR}/Graphics/MetalContext/msl_Common.cpp
+        ${SRC_DIR}/Graphics/MetalContext/msl_SpecialShaders.cpp
+    )
+    target_include_directories(GLideN64 SYSTEM PRIVATE ${SRC_DIR}/inc/metal-cpp)
+    target_link_libraries(GLideN64 PRIVATE z "-framework Metal" "-framework QuartzCore" "-framework Foundation")
 endif()
 target_link_libraries(GLideN64 PRIVATE
     dows::dows dows::gdi32 dows::user32 dows::win32u dows::comctl32 dows::combase

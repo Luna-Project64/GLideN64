@@ -163,11 +163,12 @@ void Blitter::_draw(Texture & _src, const Target & _dst, const Context::BlitFram
 
 	const f32 scaleU = _depth ? 1.0f : 1.0f / static_cast<f32>(src->width);
 	const f32 scaleV = _depth ? 1.0f : 1.0f / static_cast<f32>(src->height);
-	m_constants.data.srcOrigin[0] = u0 * scaleU;
-	m_constants.data.srcOrigin[1] = v0 * scaleV;
-	m_constants.data.srcSize[0] = (u1 - u0) * scaleU;
-	m_constants.data.srcSize[1] = (v1 - v0) * scaleV;
-	m_constants.upload();
+	BlitConstants constants = {};
+	constants.srcOrigin[0] = u0 * scaleU;
+	constants.srcOrigin[1] = v0 * scaleV;
+	constants.srcSize[0] = (u1 - u0) * scaleU;
+	constants.srcSize[1] = (v1 - v0) * scaleV;
+	m_constants.upload(constants);
 
 	ID3D11DeviceContext * ctx = device().ctx();
 	ID3D11ShaderResourceView * noViews[StateCache::numTextureUnits] = {};

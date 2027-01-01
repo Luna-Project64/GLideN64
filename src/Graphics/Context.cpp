@@ -4,6 +4,10 @@
 #define D3D11_CONTEXT
 #include "D3D11Context/d3d11_ContextImpl.h"
 #endif
+#if defined(DOWS) && defined(__APPLE__)
+#define METAL_CONTEXT
+#include "MetalContext/metal_ContextImpl.h"
+#endif
 #include <Config.h>
 
 using namespace graphics;
@@ -33,6 +37,11 @@ void Context::init()
 #ifdef D3D11_CONTEXT
 	if (config.angle.renderer == Config::arDirectX11Native)
 		m_impl.reset(new d3d11::ContextImpl);
+	else
+#endif
+#ifdef METAL_CONTEXT
+	if (config.angle.renderer == Config::arMetal)
+		m_impl.reset(new metal::ContextImpl);
 	else
 #endif
 		m_impl.reset(new opengl::ContextImpl);

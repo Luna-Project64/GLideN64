@@ -198,9 +198,9 @@ namespace hlsl {
 
 	/*---------------SpecialShader-------------*/
 
-	d3d11::SpecialConstants & specialConstants()
+	native::SpecialConstants & specialConstants()
 	{
-		return d3d11::constants().special.data;
+		return native::constants().special;
 	}
 
 	template<class Base = graphics::ShaderProgram>

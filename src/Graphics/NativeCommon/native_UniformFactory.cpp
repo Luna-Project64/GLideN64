@@ -9,16 +9,16 @@
 #include <NoiseTexture.h>
 #include <RSP.h>
 #include <Textures.h>
-#include "d3d11_Constants.h"
-#include "d3d11_Convert.h"
-#include "hlsl_CombinerProgramUniformFactory.h"
+#include "native_Constants.h"
+#include "native_Convert.h"
+#include "native_UniformFactory.h"
 
 /*
-Uniform groups of glsl_CombinerProgramUniformFactory.cpp, which write to the constant buffers.
-There are no groups for samplers: HLSL binds textures to units in the shader code.
+Uniform groups of glsl_CombinerProgramUniformFactory.cpp, which write to native::constants().
+There are no groups for samplers: shaders of native backends have textures bound to units in their code.
 */
 
-namespace hlsl {
+namespace native {
 
 namespace {
 
@@ -79,7 +79,7 @@ public:
 				nFbMonochromeMode1 = 2;
 			nMSTex1Enabled = cache.current[1]->frameBufferTexture == CachedTexture::fbMultiSample ? 1 : 0;
 		}
-		d3d11::TextureConstants & c = d3d11::constants().texture.data;
+		TextureConstants & c = constants().texture;
 		set2(c.fbMonochrome, nFbMonochromeMode0, nFbMonochromeMode1);
 		set2(c.fbFixedAlpha, nFbFixedAlpha0, nFbFixedAlpha1);
 		set2(c.msTexEnabled, nMSTex0Enabled, nMSTex1Enabled);
@@ -102,17 +102,17 @@ public:
 				else if (fogMode > 0)
 					nFogUsage = 2;
 			}
-			d3d11::constants().vertex.fogScale = gSP.fog.multiplierf;
-			d3d11::constants().vertex.fogOffset = gSP.fog.offsetf;
+			constants().vertex.fogScale = gSP.fog.multiplierf;
+			constants().vertex.fogOffset = gSP.fog.offsetf;
 		}
-		d3d11::constants().vertex.fogUsage = nFogUsage;
-		d3d11::constants().mode.data.fogUsage = nFogUsage;
+		constants().vertex.fogUsage = nFogUsage;
+		constants().mode.fogUsage = nFogUsage;
 	}
 };
 
 void setBlendMux1()
 {
-	set4(d3d11::constants().mode.data.blendMux1,
+	set4(constants().mode.blendMux1,
 		gDP.otherMode.c1_m1a,
 		gDP.otherMode.c1_m1b,
 		gDP.otherMode.c1_m2a,
@@ -125,7 +125,7 @@ public:
 	void update() override
 	{
 		setBlendMux1();
-		d3d11::constants().mode.data.forceBlendCycle1 = static_cast<s32>(gDP.otherMode.forceBlender);
+		constants().mode.forceBlendCycle1 = static_cast<s32>(gDP.otherMode.forceBlender);
 	}
 };
 
@@ -136,7 +136,7 @@ public:
 	{
 		setBlendMux1();
 
-		d3d11::ModeConstants & c = d3d11::constants().mode.data;
+		ModeConstants & c = constants().mode;
 		set4(c.blendMux2,
 			gDP.otherMode.c2_m1a,
 			gDP.otherMode.c2_m1b,
@@ -184,7 +184,7 @@ public:
 	void update() override
 	{
 		const bool enabled = gDP.otherMode.cycleType < G_CYC_COPY;
-		d3d11::ModeConstants & c = d3d11::constants().mode.data;
+		ModeConstants & c = constants().mode;
 		c.alphaCompareMode = enabled ? gDP.otherMode.alphaCompare : 0;
 		c.alphaDitherMode = enabled ? gDP.otherMode.alphaDither : 0;
 		c.colorDitherMode = enabled ? gDP.otherMode.colorDither : 0;
@@ -203,7 +203,7 @@ class UScreenScale : public UniformGroup
 public:
 	void update() override
 	{
-		f32 (&screenScale)[2] = d3d11::constants().target.data.screenScale;
+		f32 (&screenScale)[2] = constants().target.screenScale;
 		if (dwnd().getDrawer().isTexrectDrawerMode()) {
 			set2(screenScale, 1.0f, 1.0f);
 			return;
@@ -222,7 +222,7 @@ class UMipmap : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::TextureConstants & c = d3d11::constants().texture.data;
+		TextureConstants & c = constants().texture;
 		c.minLod = gDP.primColor.m;
 		c.maxTile = gSP.texture.level;
 		c.enableLod = (gDP.otherMode.textureLOD == G_TL_LOD) ? 1 : 0;
@@ -235,7 +235,7 @@ class UTexturePersp : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::constants().vertex.texturePersp =
+		constants().vertex.texturePersp =
 			(RSP.LLE || GBI.isTexturePersp()) ? gDP.otherMode.texturePersp != 0 : true;
 	}
 };
@@ -245,7 +245,7 @@ class UTextureFetchMode : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::TextureConstants & c = d3d11::constants().texture.data;
+		TextureConstants & c = constants().texture;
 		set2(c.textureFormat, gSP.textureTile[0]->format, gSP.textureTile[1]->format);
 		c.textureConvert = gDP.otherMode.convert_one;
 		if (gDP.otherMode.bi_lerp0 == 0 || gDP.otherMode.bi_lerp1 == 0)
@@ -264,7 +264,7 @@ public:
 
 	void update() override
 	{
-		d3d11::constants().texture.data.textureFilterMode = m_fetchMode ? gDP.otherMode.textureFilter : 0;
+		constants().texture.textureFilterMode = m_fetchMode ? gDP.otherMode.textureFilter : 0;
 	}
 
 private:
@@ -276,7 +276,7 @@ class UAlphaTestInfo : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::ModeConstants & c = d3d11::constants().mode.data;
+		ModeConstants & c = constants().mode;
 		c.enableAlphaTest = 0;
 		if (gDP.otherMode.cycleType != G_CYC_FILL && (gDP.otherMode.alphaCompare & G_AC_THRESHOLD) != 0) {
 			c.enableAlphaTest = 1;
@@ -302,8 +302,8 @@ public:
 			scale = gSP.viewport.vscale[2];
 			offset = gSP.viewport.vtrans[2];
 		}
-		f32 (&depthScale)[2] = d3d11::constants().target.data.depthScale;
-		d3d11::convert::convertDepthScale(scale, offset, depthScale[0], depthScale[1]);
+		f32 (&depthScale)[2] = constants().target.depthScale;
+		convert::convertDepthScale(scale, offset, depthScale[0], depthScale[1]);
 	}
 };
 
@@ -312,7 +312,7 @@ class UDepthInfo : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::ModeConstants & c = d3d11::constants().mode.data;
+		ModeConstants & c = constants().mode;
 		FrameBuffer * pBuffer = frameBufferList().getCurrent();
 		if (pBuffer == nullptr || pBuffer->m_pDepthBuffer == nullptr) {
 			// Constants are shared, so values of the previous program must not stay here.
@@ -339,7 +339,7 @@ class UDepthSource : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::ModeConstants & c = d3d11::constants().mode.data;
+		ModeConstants & c = constants().mode;
 		c.depthSource = gDP.otherMode.depthSource;
 		if (gDP.otherMode.depthSource == G_ZS_PRIM)
 			c.primDepth = gDP.primDepth.z;
@@ -355,7 +355,7 @@ public:
 		if (isCurrentColorImageDepthImage()) {
 			renderTarget = isDepthCompareEnabled() ? 2 : 1;
 		}
-		d3d11::constants().mode.data.renderTarget = renderTarget;
+		constants().mode.renderTarget = renderTarget;
 	}
 };
 
@@ -366,7 +366,7 @@ public:
 	{
 		f32 scaleX, scaleY;
 		calcCoordsScales(frameBufferList().getCurrent(), scaleX, scaleY);
-		set2(d3d11::constants().vertex.screenScale, 2.0f*scaleX, 2.0f*scaleY);
+		set2(constants().vertex.screenScale, 2.0f*scaleX, 2.0f*scaleY);
 	}
 };
 
@@ -375,7 +375,7 @@ class UColors : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::ColorConstants & c = d3d11::constants().colors.data;
+		ColorConstants & c = constants().colors;
 		setColor(c.fog, &gDP.fogColor.r);
 		setColor(c.center, &gDP.key.center.r);
 		setColor(c.scale, &gDP.key.scale.r);
@@ -393,7 +393,7 @@ class URectColor : public UniformGroup
 public:
 	void update() override
 	{
-		setColor(d3d11::constants().rect.data.color, &gDP.rectColor.r);
+		setColor(constants().rect.color, &gDP.rectColor.r);
 	}
 };
 
@@ -408,7 +408,7 @@ public:
 
 	void update() override
 	{
-		d3d11::TextureConstants & c = d3d11::constants().texture.data;
+		TextureConstants & c = constants().texture;
 		TextureCache & cache = textureCache();
 		for (u32 t = 0; t < 2; ++t) {
 			if (!m_useTile[t])
@@ -457,7 +457,7 @@ class ULights : public UniformGroup
 public:
 	void update() override
 	{
-		d3d11::LightConstants & c = d3d11::constants().lights.data;
+		LightConstants & c = constants().lights;
 		for (u32 i = 0; i <= gSP.numLights && i < 8; ++i) {
 			for (u32 j = 0; j < 3; ++j) {
 				c.direction[i][j] = gSP.lights.xyz[i].vec()[j];

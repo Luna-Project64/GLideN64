@@ -11,12 +11,14 @@ namespace graphics {
 	class CombinerProgram;
 }
 
+namespace native {
+	class CombinerProgramUniformFactory;
+}
+
 namespace hlsl {
 
 	// CombinerInputs only parses combiner parameters, it does not depend on the shading language.
 	using glsl::CombinerInputs;
-
-	class CombinerProgramUniformFactory;
 
 	// Vertex shaders, which are shared by all programs.
 	class VertexShaders
@@ -54,14 +56,14 @@ namespace hlsl {
 			const CombinerInputs & _inputs,
 			std::vector<char> && _code,
 			const VertexShaders & _vertexShaders,
-			const CombinerProgramUniformFactory & _uniformFactory);
+			const native::CombinerProgramUniformFactory & _uniformFactory);
 
 		// Declaration of values, which are passed from vertex shader to pixel shader.
 		static const char * interpolants();
 
 	private:
 		std::unique_ptr<VertexShaders> m_vertexShaders;
-		std::unique_ptr<CombinerProgramUniformFactory> m_uniformFactory;
+		std::unique_ptr<native::CombinerProgramUniformFactory> m_uniformFactory;
 		u32 m_combinerOptionsBits;
 	};
 

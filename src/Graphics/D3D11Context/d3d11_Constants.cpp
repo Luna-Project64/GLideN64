@@ -60,7 +60,7 @@ const char * Constants::hlsl()
 
 bool Constants::init()
 {
-	vertex = VertexConstants();
+	native::constants() = native::Constants();
 	if (!(texture.init() && colors.init() && mode.init() && target.init() && lights.init() && rect.init() && special.init()))
 		return false;
 	ID3D11Buffer * buffers[] = { texture.buffer(), colors.buffer(), mode.buffer(), target.buffer(),
@@ -83,13 +83,14 @@ void Constants::destroy()
 
 void Constants::upload()
 {
-	texture.upload();
-	colors.upload();
-	mode.upload();
-	target.upload();
-	lights.upload();
-	rect.upload();
-	special.upload();
+	const native::Constants & values = native::constants();
+	texture.upload(values.texture);
+	colors.upload(values.colors);
+	mode.upload(values.mode);
+	target.upload(values.target);
+	lights.upload(values.lights);
+	rect.upload(values.rect);
+	special.upload(values.special);
 }
 
 }

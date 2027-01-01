@@ -210,6 +210,7 @@ struct Config
 		arVulkan = 1,
 		arOpenGL = 2,
 		arDirectX11 = 3,
+		arMetal = 4,
 	};
 
 	struct {

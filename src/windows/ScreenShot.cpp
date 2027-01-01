@@ -90,7 +90,7 @@ void SaveScreenshot(const char* _folder, const char* _name, int _width, int _hei
 	WaitForScreenshot();
 
 	std::string folder = _folder;
-	if (folder.size() > 1 && folder[folder.size() - 1] == '\\') folder.resize(folder.size() - 1);
+	if (folder.size() > 1 && (folder.back() == '\\' || folder.back() == '/')) folder.pop_back();
 
 	WIN32_FIND_DATAA FindData = { 0 };
 	HANDLE hFindFile = FindFirstFileA(folder.c_str(), &FindData); // Find anything
@@ -114,7 +114,7 @@ void SaveScreenshot(const char* _folder, const char* _name, int _width, int _hei
 	char fileName[MAX_PATH];
 	int i;
 	for (i = 0; i < 1000; ++i) {
-		sprintf(fileName, "%s\\GLideN64_%s_%03i.%s", folder.c_str(), romName.c_str(), i, fileExt);
+		sprintf(fileName, "%s/GLideN64_%s_%03i.%s", folder.c_str(), romName.c_str(), i, fileExt);
 		hFindFile = FindFirstFileA(fileName, &FindData);
 		if (hFindFile == INVALID_HANDLE_VALUE)
 		{

@@ -54,6 +54,12 @@
     <Filter Include="Source Files\Graphics\D3D11">
       <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Graphics\Native">
+      <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Graphics\Native">
+      <UniqueIdentifier>{5b0b6f0e-2f5c-4c0e-9a53-0d3a51c0f1a4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Graphics\OpenGL">
       <UniqueIdentifier>{ac45d108-eb77-4831-b7aa-5efa9e48d4ec}</UniqueIdentifier>
     </Filter>
@@ -113,8 +119,11 @@
     <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.cpp">
       <Filter>Source Files\Graphics\D3D11</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.cpp">
-      <Filter>Source Files\Graphics\D3D11</Filter>
+    <ClCompile Include="..\..\src\Graphics\NativeCommon\native_Constants.cpp">
+      <Filter>Source Files\Graphics\Native</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\NativeCommon\native_UniformFactory.cpp">
+      <Filter>Source Files\Graphics\Native</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.cpp">
       <Filter>Source Files\Graphics\D3D11</Filter>
@@ -487,8 +496,14 @@
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.h">
       <Filter>Header Files\Graphics\D3D11</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.h">
-      <Filter>Header Files\Graphics\D3D11</Filter>
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_Constants.h">
+      <Filter>Header Files\Graphics\Native</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_Convert.h">
+      <Filter>Header Files\Graphics\Native</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_UniformFactory.h">
+      <Filter>Header Files\Graphics\Native</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.h">
       <Filter>Header Files\Graphics\D3D11</Filter>

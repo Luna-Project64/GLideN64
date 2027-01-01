@@ -50,6 +50,29 @@ namespace opengl {
 
 	/*---------------Init2DTexture-------------*/
 
+	// The texture must be bound to GL_TEXTURE_2D_MULTISAMPLE.
+	static void initMultisampleTexture(const graphics::Context::InitTextureParams & _params)
+	{
+		// Needs OpenGL 4.3 or GLES 3.1, macOS has only 4.1.
+		if (g_glTexStorage2DMultisample != nullptr) {
+			glTexStorage2DMultisample(
+						GL_TEXTURE_2D_MULTISAMPLE,
+						_params.msaaLevel,
+						GLenum(_params.internalFormat),
+						_params.width,
+						_params.height,
+						GL_FALSE);
+		} else {
+			glTexImage2DMultisample(
+						GL_TEXTURE_2D_MULTISAMPLE,
+						_params.msaaLevel,
+						GLenum(_params.internalFormat),
+						_params.width,
+						_params.height,
+						GL_FALSE);
+		}
+	}
+
 	class Init2DTexImage : public Init2DTexture
 	{
 	public:
@@ -70,15 +93,7 @@ namespace opengl {
 							 _params.data);
 			} else {
 				m_bind->bind(_params.textureUnitIndex, graphics::textureTarget::TEXTURE_2D_MULTISAMPLE, _params.handle);
-				abort();
-				/*
-				glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE,
-										_params.msaaLevel,
-										GLenum(_params.internalFormat),
-										_params.width,
-										_params.height,
-										false);
-										*/
+				initMultisampleTexture(_params);
 			}
 		}
 
@@ -130,13 +145,7 @@ namespace opengl {
 			}
 			else {
 				m_bind->bind(_params.textureUnitIndex, graphics::textureTarget::TEXTURE_2D_MULTISAMPLE, _params.handle);
-				glTexStorage2DMultisample(
-							GL_TEXTURE_2D_MULTISAMPLE,
-							_params.msaaLevel,
-							GLenum(_params.internalFormat),
-							_params.width,
-							_params.height,
-							GL_FALSE);
+				initMultisampleTexture(_params);
 			}
 
 		}

@@ -16,8 +16,8 @@
 #include <PluginAPI.h>
 #include <osal_files.h>
 #include <Graphics/Context.h>
+#include <Graphics/NativeCommon/native_UniformFactory.h>
 #include "hlsl_CombinerProgramBuilder.h"
-#include "hlsl_CombinerProgramUniformFactory.h"
 #include "hlsl_ShaderStorage.h"
 
 using namespace hlsl;
@@ -235,7 +235,7 @@ bool ShaderStorage::_loadShaders(graphics::Combiners & _combiners) const
 		return false;
 
 	const VertexShaders vertexShaders;
-	const CombinerProgramUniformFactory uniformFactory;
+	const native::CombinerProgramUniformFactory uniformFactory;
 	LoadProgress progress("LOAD COMBINER SHADERS %.1f%%", count);
 	for (u32 i = 0; i < count; ++i) {
 		u64 key = 0;

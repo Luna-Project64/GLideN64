@@ -1,20 +1,11 @@
 #pragma once
-#include <memory>
 #include <vector>
 #include <Graphics/CombinerProgram.h>
+#include <Graphics/NativeCommon/native_UniformFactory.h>
 #include "d3d11_StateCache.h"
 #include "hlsl_CombinerProgramBuilder.h"
 
 namespace hlsl {
-
-	// Writes a group of values to the constant buffers.
-	class UniformGroup {
-	public:
-		virtual ~UniformGroup() {}
-		virtual void update() = 0;
-	};
-
-	typedef std::vector< std::unique_ptr<UniformGroup> > UniformGroups;
 
 	class CombinerProgramImpl : public graphics::CombinerProgram
 	{
@@ -24,7 +15,7 @@ namespace hlsl {
 			const VertexShaders::Shader & _vertexShader,
 			const d3d11::ComPtr<ID3D11PixelShader> & _pixelShader,
 			std::vector<char> && _pixelShaderCode,
-			UniformGroups && _uniforms);
+			native::UniformGroups && _uniforms);
 		~CombinerProgramImpl();
 
 		void activate() override;
@@ -46,7 +37,7 @@ namespace hlsl {
 		d3d11::ComPtr<ID3D11PixelShader> m_pixelShader;
 		std::vector<char> m_pixelShaderCode;
 		d3d11::GpuProgram m_program;
-		UniformGroups m_uniforms;
+		native::UniformGroups m_uniforms;
 	};
 
 }

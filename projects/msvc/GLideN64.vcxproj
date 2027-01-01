@@ -310,7 +310,10 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.cpp">
+    <ClCompile Include="..\..\src\Graphics\NativeCommon\native_Constants.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\src\Graphics\NativeCommon\native_UniformFactory.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug_mupenplus' Or '$(Configuration)'=='Release_mupenplus'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.cpp">
@@ -491,7 +494,9 @@ copy /Y "$(OutDir)$(TargetName).*" "$(Mupen64PluginsDir_x64)")</Command>
     <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_StateCache.h" />
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramBuilder.h" />
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramImpl.h" />
-    <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_CombinerProgramUniformFactory.h" />
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_Constants.h" />
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_Convert.h" />
+    <ClInclude Include="..\..\src\Graphics\NativeCommon\native_UniformFactory.h" />
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_ShaderStorage.h" />
     <ClInclude Include="..\..\src\Graphics\D3D11Context\hlsl_SpecialShaders.h" />
     <ClInclude Include="..\..\src\Graphics\D3D11Context\d3d11_Convert.h" />

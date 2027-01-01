@@ -4,11 +4,11 @@
 #include <Log.h>
 #include <N64.h>
 #include <Graphics/CombinerProgram.h>
+#include <Graphics/NativeCommon/native_UniformFactory.h>
 #include "d3d11_Constants.h"
 #include "d3d11_Convert.h"
 #include "hlsl_CombinerProgramBuilder.h"
 #include "hlsl_CombinerProgramImpl.h"
-#include "hlsl_CombinerProgramUniformFactory.h"
 
 /*
 Generator of HLSL code for N64 color combiner.
@@ -1169,9 +1169,9 @@ VertexShaders::VertexShaders()
 		{ "TEXCOORD", 2, DXGI_FORMAT_R32_FLOAT, 0, offsetof(d3d11::convert::TriVertex, clipDistance), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 	};
 	const D3D11_INPUT_ELEMENT_DESC rectLayout[] = {
-		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(d3d11::convert::RectVertexD3D, x), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(d3d11::convert::RectVertexD3D, s0), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(d3d11::convert::RectVertexD3D, s1), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(d3d11::convert::RectVertexNative, x), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(d3d11::convert::RectVertexNative, s0), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(d3d11::convert::RectVertexNative, s1), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 	};
 
 	ID3D11Device * dev = d3d11::device().dev();
@@ -1213,7 +1213,7 @@ graphics::CombinerProgram * CombinerProgramBuilder::createProgram(const Combiner
 	const CombinerInputs & _inputs,
 	std::vector<char> && _code,
 	const VertexShaders & _vertexShaders,
-	const CombinerProgramUniformFactory & _uniformFactory)
+	const native::CombinerProgramUniformFactory & _uniformFactory)
 {
 	ComPtr<ID3D11PixelShader> pixelShader;
 	if (!_code.empty()) {
@@ -1224,7 +1224,7 @@ graphics::CombinerProgram * CombinerProgramBuilder::createProgram(const Combiner
 		}
 	}
 
-	UniformGroups uniforms;
+	native::UniformGroups uniforms;
 	_uniformFactory.buildUniforms(_inputs, _key, uniforms);
 	return new CombinerProgramImpl(_key, _inputs,
 		_vertexShaders.get(_key.isRectKey(), _inputs.usesTexture()),
@@ -1265,7 +1265,7 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
 
 CombinerProgramBuilder::CombinerProgramBuilder()
 	: m_vertexShaders(new VertexShaders)
-	, m_uniformFactory(new CombinerProgramUniformFactory)
+	, m_uniformFactory(new native::CombinerProgramUniformFactory)
 	, m_combinerOptionsBits(graphics::CombinerProgram::getShaderCombinerOptionsBits())
 {
 }

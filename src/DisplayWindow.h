@@ -75,6 +75,8 @@ private:
 	GraphicsDrawer m_drawer;
 
 	virtual bool _start() = 0;
+	// Called when _start() failed. Returns true if another window is started instead.
+	virtual bool _startFallback() { return false; }
 	virtual void _stop() = 0;
 	virtual void _swapBuffers() = 0;
 	virtual void _saveScreenshot() = 0;

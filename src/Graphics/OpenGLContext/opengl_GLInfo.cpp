@@ -192,6 +192,16 @@ void GLInfo::init() {
 		    (renderer != Renderer::PowerVR);
 #endif
 
+	if (msaa && config.video.multisampling != 0) {
+		// Textures with more samples make framebuffers incomplete.
+		GLint maxColorSamples = 0, maxDepthSamples = 0;
+		glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxColorSamples);
+		glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxDepthSamples);
+		const GLint maxSamples = std::min(maxColorSamples, maxDepthSamples);
+		if (maxSamples > 0)
+			config.video.multisampling = std::min<u32>(config.video.multisampling, maxSamples);
+	}
+
 	config.texture.maxAnisotropyF = 0.0f;
 	if (config.texture.maxAnisotropy != 0 &&
 		(Utils::isExtensionSupported(*this, "GL_EXT_texture_filter_anisotropic") || Utils::isExtensionSupported(*this, "GL_ARB_texture_filter_anisotropic"))) {

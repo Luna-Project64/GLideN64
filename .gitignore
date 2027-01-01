@@ -17,3 +17,5 @@ angle/
 angle64/
 angle_release/
 angle_debug/
+
+.DS_Store

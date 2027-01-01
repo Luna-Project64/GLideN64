@@ -7,7 +7,7 @@ CombinerProgramImpl::CombinerProgramImpl(const CombinerKey & _key,
 	const VertexShaders::Shader & _vertexShader,
 	const d3d11::ComPtr<ID3D11PixelShader> & _pixelShader,
 	std::vector<char> && _pixelShaderCode,
-	UniformGroups && _uniforms)
+	native::UniformGroups && _uniforms)
 : m_key(_key)
 , m_inputs(_inputs)
 , m_vertexShader(_vertexShader)

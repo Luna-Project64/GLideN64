@@ -368,6 +368,7 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "DirectX 11 native [default]",IDC_RADIO_DIRECT3D_NATIVE,
                     "Button",BS_AUTORADIOBUTTON | WS_GROUP,12,22,213,10
+    CONTROL         "Metal [default]",IDC_RADIO_METAL,"Button",BS_AUTORADIOBUTTON | NOT WS_VISIBLE,12,22,213,10
     GROUPBOX        "Renderer",IDC_RENDERER,5,6,236,72
     CONTROL         "DirectX 11 via ANGLE [fallback, slower]",IDC_RADIO_DIRECT3D,
                     "Button",BS_AUTORADIOBUTTON,12,35,213,10

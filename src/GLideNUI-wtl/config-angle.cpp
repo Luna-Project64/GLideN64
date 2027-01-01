@@ -9,6 +9,20 @@ CAngleTab::CAngleTab() :
 }
 
 BOOL CAngleTab::OnInitDialog(CWindow /*wndFocus*/, LPARAM /*lInitParam*/) {
+#ifdef DOWS
+	// These need Windows, see Config::validate().
+	const int windowsOnly[] = {
+		IDC_RADIO_DIRECT3D_NATIVE, IDC_RADIO_DIRECT3D, IDC_RADIO_VULKAN,
+		IDC_CHECK_DIRECT_COMPOSITION, IDC_CHECK_FLIP_MODEL, IDC_CHECK_ALLOW_TEARING
+	};
+	for (int id : windowsOnly)
+		::EnableWindow(GetDlgItem(id), FALSE);
+#ifdef __APPLE__
+	// Both are at the same place.
+	::ShowWindow(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE), SW_HIDE);
+	::ShowWindow(GetDlgItem(IDC_RADIO_METAL), SW_SHOW);
+#endif
+#endif
 	return true;
 }
 
@@ -26,6 +40,7 @@ void CAngleTab::LoadSettings(bool /*blockCustomSettings*/) {
 	CButton(GetDlgItem(IDC_RADIO_VULKAN)).SetCheck(config.angle.renderer == Config::arVulkan ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_OPENGL)).SetCheck(config.angle.renderer == Config::arOpenGL ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE)).SetCheck(config.angle.renderer == Config::arDirectX11Native ? BST_CHECKED : BST_UNCHECKED);
+	CButton(GetDlgItem(IDC_RADIO_METAL)).SetCheck(config.angle.renderer == Config::arMetal ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_RADIO_DIRECT3D)).SetCheck(config.angle.renderer == Config::arDirectX11 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).SetCheck((config.angle.directComposition) != 0 ? BST_CHECKED : BST_UNCHECKED);
 	CButton(GetDlgItem(IDC_CHECK_FLIP_MODEL)).SetCheck(config.angle.flipModel != 0 ? BST_CHECKED : BST_UNCHECKED);
@@ -58,6 +73,10 @@ void CAngleTab::SaveSettings() {
 	if (CButton(GetDlgItem(IDC_RADIO_DIRECT3D_NATIVE)).GetCheck() == BST_CHECKED)
 	{
 		config.angle.renderer = Config::arDirectX11Native;
+	}
+	if (CButton(GetDlgItem(IDC_RADIO_METAL)).GetCheck() == BST_CHECKED)
+	{
+		config.angle.renderer = Config::arMetal;
 	}
 	config.angle.directComposition = CButton(GetDlgItem(IDC_CHECK_DIRECT_COMPOSITION)).GetCheck() == BST_CHECKED;
 	config.angle.flipModel = CButton(GetDlgItem(IDC_CHECK_FLIP_MODEL)).GetCheck() == BST_CHECKED;

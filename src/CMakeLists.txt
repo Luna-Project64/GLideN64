@@ -174,9 +174,10 @@ else(MUPENPLUSAPI)
 	Graphics/D3D11Context/d3d11_StateCache.cpp
 	Graphics/D3D11Context/hlsl_CombinerProgramBuilder.cpp
 	Graphics/D3D11Context/hlsl_CombinerProgramImpl.cpp
-	Graphics/D3D11Context/hlsl_CombinerProgramUniformFactory.cpp
 	Graphics/D3D11Context/hlsl_ShaderStorage.cpp
 	Graphics/D3D11Context/hlsl_SpecialShaders.cpp
+	Graphics/NativeCommon/native_Constants.cpp
+	Graphics/NativeCommon/native_UniformFactory.cpp
   )
   set(GLideN64_DLL_NAME GLideN64)
 endif(MUPENPLUSAPI)

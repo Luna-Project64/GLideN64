@@ -105,7 +105,7 @@ void Drawer::_setTopology(D3D11_PRIMITIVE_TOPOLOGY _topology)
 
 convert::TriangleParams Drawer::_triangleParams(const SPVertex & _first, bool _flatColors) const
 {
-	const VertexConstants & vertex = constants().vertex;
+	const native::VertexConstants & vertex = native::constants().vertex;
 	convert::TriangleParams params;
 	params.screenScaleX = vertex.screenScale[0];
 	params.screenScaleY = vertex.screenScale[1];
@@ -188,18 +188,18 @@ void Drawer::drawRects(const Context::DrawRectParameters & _params)
 
 	const bool targetIsWindow = state().isTargetWindow();
 	u32 offset = 0;
-	auto * dst = static_cast<convert::RectVertexD3D *>(m_rects.map(_params.verticesCount * sizeof(convert::RectVertexD3D), offset));
+	auto * dst = static_cast<convert::RectVertexNative *>(m_rects.map(_params.verticesCount * sizeof(convert::RectVertexNative), offset));
 	if (dst == nullptr)
 		return;
 	for (u32 i = 0; i < _params.verticesCount; ++i) {
-		convert::RectVertexD3D vertex;
+		convert::RectVertexNative vertex;
 		convert::convertRectVertex(_params.vertices[i], targetIsWindow, vertex);
 		dst[i] = vertex;
 	}
 	m_rects.unmap();
-	_setVertexBuffer(m_rects, sizeof(convert::RectVertexD3D));
+	_setVertexBuffer(m_rects, sizeof(convert::RectVertexNative));
 	_setTopology(topology(u32(_params.mode)));
-	device().ctx()->Draw(_params.verticesCount, offset / sizeof(convert::RectVertexD3D));
+	device().ctx()->Draw(_params.verticesCount, offset / sizeof(convert::RectVertexNative));
 }
 
 void Drawer::drawLine(SPVertex * _vertices)

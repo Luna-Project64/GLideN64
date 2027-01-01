@@ -16,6 +16,10 @@
 #ifndef DOWS
 #include <Graphics/D3D11Context/d3d11_DisplayWindow.h>
 #endif
+#if defined(DOWS) && defined(__APPLE__)
+#define METAL_WINDOW
+#include <Graphics/MetalContext/metal_DisplayWindow.h>
+#endif
 #include "windows_DisplayWindow.h"
 
 bool DisplayWindow::m_bToggleFullscreen = false;
@@ -87,6 +91,10 @@ void DisplayWindow::reset()
 {
 	// Keep the window, if it was made for the current renderer.
 	DisplayWindow* cur = TheWindow.get();
+#ifdef METAL_WINDOW
+	if (config.angle.renderer == Config::arMetal && !DisplayWindowMetal::isAvailable())
+		config.angle.renderer = Config::arOpenGL;
+#endif
 	switch (config.angle.renderer)
 	{
 	case Config::arOpenGL:
@@ -95,6 +103,14 @@ void DisplayWindow::reset()
 		TheWindow.reset();
 		TheWindow = std::make_unique<DisplayWindowWGL>();
 		break;
+#ifdef METAL_WINDOW
+	case Config::arMetal:
+		if (dynamic_cast<DisplayWindowMetal*>(cur))
+			return;
+		TheWindow.reset();
+		TheWindow = std::make_unique<DisplayWindowMetal>();
+		break;
+#endif
 #ifndef DOWS
 	case Config::arDirectX11Native:
 		if (dynamic_cast<DisplayWindowD3D11*>(cur))

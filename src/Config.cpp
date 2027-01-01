@@ -191,6 +191,8 @@ void Config::resetToDefaults()
 
 #if notyet
 	angle.renderer = arAdaptive;
+#elif defined(DOWS) && defined(__APPLE__)
+	angle.renderer = arMetal;
 #else
 	angle.renderer = arDirectX11Native;
 #endif
@@ -218,16 +220,19 @@ static bool isWine(void)
 
 void Config::validate()
 {
-	// Only OpenGL and native DirectX 11 are capable of FB emulation
+	// Only OpenGL, native DirectX 11 and Metal are capable of FB emulation
 	if (frameBufferEmulation.enable != 0)
 	{
-		if (!frameBufferEmulation.noForceGL && angle.renderer != arDirectX11Native)
+		if (!frameBufferEmulation.noForceGL && angle.renderer != arDirectX11Native && angle.renderer != arMetal)
 		{
 			config.angle.renderer = config.arOpenGL;
 		}
 	}
 
 #ifndef DOWS
+	if (config.angle.renderer == config.arMetal)
+		config.angle.renderer = config.arDirectX11Native;
+
 	bool wine = isWine();
 	if ((config.angle.renderer == config.arDirectX11 || config.angle.renderer == config.arDirectX11Native) && wine)
 	{
@@ -239,7 +244,10 @@ void Config::validate()
 		config.video.borderless = true;
 	}
 #else
-	config.angle.renderer = config.arOpenGL;
+#ifdef __APPLE__
+	if (config.angle.renderer != config.arMetal)
+#endif
+		config.angle.renderer = config.arOpenGL;
 	config.video.borderless = true;
 #endif
 
@@ -254,7 +262,7 @@ void Config::validate()
 			graphics2D.correctTexrectCoords = tcDisable;
 	}
 
-	if (config.angle.renderer != arOpenGL && config.angle.renderer != arDirectX11Native)
+	if (config.angle.renderer != arOpenGL && config.angle.renderer != arDirectX11Native && config.angle.renderer != arMetal)
 	{
 		// Does not work currently
 		config.video.fxaa = 0;
