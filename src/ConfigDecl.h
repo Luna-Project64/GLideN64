@@ -224,6 +224,9 @@ struct Config
 	void resetToDefaults();
 	void validate();
 
+	static AngleRenderer getDefaultRenderer();
+	static bool isRendererSupported(AngleRenderer _renderer);
+
 	void resetGenericSettings();
 	void resetFbSettings();
 	bool isGenericSettingsDefault() const;

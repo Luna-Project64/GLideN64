@@ -20,4 +20,9 @@ public:
 	void ApplyLanguage(void);
 	void LoadSettings(bool /*blockCustomSettings*/);
 	void SaveSettings();
+
+private:
+#ifdef DOWS
+	void RemoveRow(int id);
+#endif
 };
