@@ -25,6 +25,10 @@
 
 #include "TextDrawer.h"
 
+#ifdef DOWS
+#include <shlobj.h>
+#endif
+
 #ifdef MUPENPLUSAPI
 #include "mupenplus/GLideN64_mupenplus.h"
 #include <osal_files.h>
@@ -200,7 +204,12 @@ struct Atlas {
 static
 bool getFontFileName(char * _strName)
 {
-#ifdef OS_WINDOWS
+#ifdef DOWS
+	char szFontPath[MAX_PATH];
+	if (FAILED(SHGetFolderPathA(NULL, CSIDL_FONTS, NULL, 0, szFontPath)))
+		return false;
+	snprintf(_strName, PLUGIN_PATH_SIZE, "%s/%s", szFontPath, config.font.name.c_str());
+#elif defined (OS_WINDOWS)
 	char * pSysPath = getenv("WINDIR");
 	if (pSysPath == nullptr)
 		return false;
